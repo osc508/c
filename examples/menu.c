@@ -11,7 +11,8 @@
 
 #include "osc508.h"
 
-enum { KEY_CSI_MESSAGE = KEY_MAX + 1, KEY_OSC_MESSAGE };
+/* Far from the codes that ncurses gives to keys like Alt+Delete. */
+enum { KEY_CSI_MESSAGE = KEY_MAX + 0x1000, KEY_OSC_MESSAGE };
 
 static const char *const items[] = { "Apples", "Bananas", "Cherries", "Dates" };
 enum { ITEMS = sizeof items / sizeof items[0] };

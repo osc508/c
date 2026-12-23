@@ -83,7 +83,8 @@ ncurses reads the keyboard for you, so tell it what the terminal's messages
 start with. It then returns those as keys of their own:
 
 ```c
-enum { KEY_CSI_MESSAGE = KEY_MAX + 1, KEY_OSC_MESSAGE };
+/* Far from the codes that ncurses gives to keys like Alt+Delete. */
+enum { KEY_CSI_MESSAGE = KEY_MAX + 0x1000, KEY_OSC_MESSAGE };
 
 keypad(stdscr, TRUE);
 define_key("\033[?", KEY_CSI_MESSAGE);

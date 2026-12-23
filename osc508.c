@@ -152,7 +152,10 @@ static void put_number(struct buffer *b, double number)
 	int length = snprintf(text, sizeof text, "%.17g", number);
 	/* The shortest of these that means the same number. */
 	int digits;
-	for (digits = 1; digits < 17; digits++) {
+	int whole = fabs(number) < 1e15 && number == floor(number);
+	if (whole)
+		length = snprintf(text, sizeof text, "%.0f", number); /* 10, not 1e+01 */
+	for (digits = 1; digits < 17 && !whole; digits++) {
 		char shorter[40];
 		snprintf(shorter, sizeof shorter, "%.*g", digits, number);
 		if (strtod(shorter, NULL) == number) {
