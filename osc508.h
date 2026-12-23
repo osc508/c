@@ -147,7 +147,7 @@ struct osc508_element {
 	const char *labelled_by[4];
 	const char *described_by[4];
 	const char *controls[4];
-	const char *active;
+	const char *active_descendant;
 
 	/* Set these with the functions below, because they can be zero. */
 	unsigned has;

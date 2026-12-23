@@ -1578,7 +1578,7 @@ static enum osc508_error make_form(const struct osc508 *s, struct name *name)
 	put_related(s, &b, "labelled_by", e->labelled_by);
 	put_related(s, &b, "described_by", e->described_by);
 	put_related(s, &b, "controls", e->controls);
-	active = find_in_tree(s, e->active);
+	active = find_in_tree(s, e->active_descendant);
 	if (active) {
 		put_field(&b, "active");
 		put_integer(&b, active->id);

@@ -173,6 +173,8 @@ int main(void)
 			while (i < COUNT(live_names) && strcmp(live_names[i], name) != 0)
 				i++;
 			e->live = (enum osc508_live)i;
+		} else if (IS("active")) {
+			e->active_descendant = text();
 		} else if (IS("protected")) {
 			e->secret = 1;
 		} else if (IS("publish")) {
@@ -183,7 +185,6 @@ int main(void)
 		TEXT_FIELD(description);
 		TEXT_FIELD(placeholder);
 		TEXT_FIELD(lang);
-		TEXT_FIELD(active);
 		NUMBER_FIELD(pos);
 		NUMBER_FIELD(size);
 		NUMBER_FIELD(level);
