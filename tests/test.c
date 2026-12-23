@@ -222,6 +222,21 @@ static void test_resyncs(void)
 	finish(s);
 }
 
+static void test_repeated_demands(void)
+{
+	/* The terminal can ask again about one update, which counts once. */
+	struct osc508 *s = connected();
+	int i;
+	publish(s, list("a", "abc"));
+	publish(s, list("b", "abc"));
+	for (i = 0; i <= RESYNCS_BEFORE_FULL; i++)
+		FEED(s, RESYNC);
+	publish(s, list("a", "abc"));
+	publish(s, list("b", "abc"));
+	CHECK(count(sent(), "full") == 2 && messages == 4);
+	finish(s);
+}
+
 static void test_actions(void)
 {
 	struct osc508 *s = connected();
@@ -235,7 +250,7 @@ static void test_actions(void)
 	e = osc508_add(tree, root, OSC508_SEARCHBOX, "query");
 	e->actions = OSC508_SET_VALUE | OSC508_SET_SELECTION;
 	publish(s, tree);
-	CHECK(strstr(sent(), "\"custom_actions\":[{\"id\":300,\"label\":\"Stage\"}],\"actions\":[\"click\",\"custom\"]"));
+	CHECK(strstr(sent(), "\"custom_actions\":[{\"id\":300,\"label\":\"Stage\"}],\"actions\":[\"click\"]"));
 	FEED(s, "\033[?508;4;0;2;1y");
 	CHECK(actions == 1 && action.name == OSC508_CLICK && strcmp(action_key, "go") == 0);
 	FEED(s, "\033[?508;4;0;2;12;300y");
@@ -547,7 +562,7 @@ static void test_format(void)
 {
 	struct osc508_tree *tree = list("b", "ab");
 	char *text = osc508_format(tree);
-	CHECK(strcmp(text, "group\n  listbox \"Files\"\n    option \"a\" [click]\n    option \"b\" selected [click] *\n") == 0);
+	CHECK(strcmp(text, "group\n  listbox \"Files\"\n    option \"a\" [click]\n    option \"b\" selected [click] *") == 0);
 	free(text);
 	osc508_tree_free(tree);
 	osc508_tree_free(NULL);
@@ -567,6 +582,7 @@ int main(void)
 	CHECK(COUNT(role_names) == OSC508_TOOLTIP + 1);
 	test_updates();
 	test_resyncs();
+	test_repeated_demands();
 	test_actions();
 	test_suspend();
 	test_announce();

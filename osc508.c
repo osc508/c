@@ -242,11 +242,12 @@ static int is_control(uint32_t c, int lines)
 }
 
 /*
- * Writes text as JSON, and returns its length in characters. Each control
- * character becomes a space, so offsets into the text still hold. Text that's
- * too long is cut rather than refused, without splitting a character.
+ * Writes text, as JSON if it's quoted, and returns its length in characters.
+ * Each control character becomes a space, so offsets into the text still hold.
+ * Text that's too long is cut rather than refused, without splitting a
+ * character.
  */
-static long put_text(struct buffer *b, const char *text, size_t limit, int lines)
+static long put_clean(struct buffer *b, const char *text, size_t limit, int lines, int quoted)
 {
 	static const char ellipsis[] = "\xe2\x80\xa6";
 	const unsigned char *s;
@@ -270,19 +271,20 @@ static long put_text(struct buffer *b, const char *text, size_t limit, int lines
 	if (cut)
 		characters = fitting;
 
-	put(b, "\"", 1);
+	if (quoted)
+		put(b, "\"", 1);
 	s = (const unsigned char *)text;
 	for (i = 0; i < characters; i++) {
 		char encoded[4];
 		uint32_t c = next_character(&s);
 		if (is_control(c, lines))
 			c = ' ';
-		if (c == '\n')
+		if (quoted && c == '\n')
 			put(b, "\\n", 2);
-		else if (c == '\t')
+		else if (quoted && c == '\t')
 			put(b, "\\t", 2);
 		else {
-			if (c == '"' || c == '\\')
+			if (quoted && (c == '"' || c == '\\'))
 				put(b, "\\", 1);
 			put(b, encoded, encode_character(c, encoded));
 		}
@@ -291,8 +293,14 @@ static long put_text(struct buffer *b, const char *text, size_t limit, int lines
 		puts_to(b, ellipsis);
 		characters++;
 	}
-	put(b, "\"", 1);
+	if (quoted)
+		put(b, "\"", 1);
 	return characters;
+}
+
+static long put_text(struct buffer *b, const char *text, size_t limit, int lines)
+{
+	return put_clean(b, text, limit, lines, 1);
 }
 
 /* Trees */
@@ -765,6 +773,8 @@ static char *read_string(struct json *j, int lines)
 			/* The payload ends with a 0, so this can't read past it. */
 			const unsigned char *at = (const unsigned char *)j->at;
 			c = next_character(&at);
+			if (c == 0xfffd && (const char *)at - j->at == 1)
+				goto done; /* not UTF-8 */
 			j->at = (const char *)at;
 		}
 		if (!is_control(c, lines))
@@ -842,13 +852,16 @@ static int skip_value(struct json *j, int depth)
 	return read_number(j, &number);
 }
 
-/* Reads an integer, however it's written: 2.0 is one, and 1.5 isn't (§8.6). */
-static int read_integer(struct json *j, long *integer)
+/*
+ * Reads a whole number from 0, however it's written: 2.0 is one, and 1.5 isn't
+ * (§8.6).
+ */
+static int read_offset(struct json *j, long *offset)
 {
 	double number;
-	if (!read_number(j, &number) || number != floor(number) || fabs(number) > INT_MAX)
+	if (!read_number(j, &number) || number != floor(number) || number < 0 || number > INT_MAX)
 		return 0;
-	*integer = (long)number;
+	*offset = (long)number;
 	return 1;
 }
 
@@ -871,9 +884,9 @@ static int read_action_data(struct json *j, int lines, struct action_data *data)
 				} else if (strcmp(key, "num") == 0) {
 					ok = data->has_num = read_number(j, &data->num);
 				} else if (strcmp(key, "anchor") == 0) {
-					ok = data->has_anchor = read_integer(j, &data->anchor);
+					ok = data->has_anchor = read_offset(j, &data->anchor);
 				} else if (strcmp(key, "focus") == 0) {
-					ok = data->has_focus = read_integer(j, &data->focus);
+					ok = data->has_focus = read_offset(j, &data->focus);
 				} else {
 					ok = skip_value(j, 0);
 				}
@@ -968,13 +981,18 @@ static void act(struct osc508 *s, const struct name *name, struct osc508_action 
 	free(key);
 }
 
-/* t=action:node=2:do=set_value ; payload */
+/*
+ * t=action:node=2:do=set_value ; payload. It has to come in one piece, as every
+ * known terminal sends it.
+ */
 static void receive_text_action(struct osc508 *s, char *params)
 {
 	char *payload = strchr(params, ';');
 	char *pair, *next;
 	unsigned long id = 0;
 	int is_action = 0;
+	/* Whether this is the first chunk and the last, and so all of them (§3.3). */
+	int first = 1, last = 1;
 	struct osc508_action action = { 0 };
 	struct action_data data = { 0 };
 	struct name *name;
@@ -996,10 +1014,14 @@ static void receive_text_action(struct osc508 *s, char *params)
 		} else if ((value = after(pair, "node="))) {
 			if (read_digits(&value, 0xffffffffUL, &id) < 1 || *value)
 				id = 0;
+		} else if ((value = after(pair, "n="))) {
+			first = strcmp(value, "0") == 0;
+		} else if ((value = after(pair, "m="))) {
+			last = strcmp(value, "1") != 0;
 		}
 	}
 	name = id ? find_id(s, (uint32_t)id) : NULL;
-	if (!is_action || !action.name || !name || !decode_base64(payload, &length))
+	if (!is_action || !first || !last || !action.name || !name || !decode_base64(payload, &length))
 		return;
 	j.at = payload;
 	j.end = payload + length;
@@ -1046,6 +1068,7 @@ static void receive_numbers(struct osc508 *s, const char *body)
 		 */
 		if (count > 1 && p[1] == 1 && s->wanted && s->since_full > 0)
 			s->resyncs++;
+		s->since_full = 0; /* it can ask again about the same one, which counts once */
 		s->has_tree = 0;
 		s->wanted = 1;
 		if (s->options.on_demand)
@@ -1288,10 +1311,10 @@ static enum osc508_error place(struct osc508 *s, struct placing *all, const stru
 	size_t i = 0;
 	if (depth > MAX_DEPTH)
 		return OSC508_ERR_TOO_DEEP;
-	if (all->count >= s->nodes)
-		return OSC508_ERR_TOO_MANY_NODES;
 	if (p->children > MAX_CHILDREN)
 		return OSC508_ERR_TOO_MANY_CHILDREN;
+	if (all->count >= s->nodes)
+		return OSC508_ERR_TOO_MANY_NODES;
 	if (p->key && *p->key) {
 		name = intern(s, p->key);
 		if (!name)
@@ -1427,6 +1450,12 @@ static long clamp(long number, long low, long high)
 	return number < low ? low : number > high ? high : number;
 }
 
+/* Whether terminals take a custom action (§9.2). */
+static int is_sendable(const struct osc508_custom_action *custom)
+{
+	return custom->id >= 1 && custom->id <= 65535 && custom->label;
+}
+
 /*
  * Writes an element as it goes to the terminal (§7.3), making it fit the limits
  * (§13) and the rules on text (§12.1).
@@ -1473,7 +1502,7 @@ static enum osc508_error make_form(const struct osc508 *s, struct name *name)
 
 	for (i = 0; i < e->custom_action_count && form->custom_count < MAX_CUSTOM_ACTIONS; i++) {
 		const struct osc508_custom_action *custom = &e->custom_actions[i];
-		if (custom->id < 1 || custom->id > 65535 || !custom->label)
+		if (!is_sendable(custom))
 			continue;
 		if (form->custom_count == 0)
 			put_field(&b, "custom_actions"), puts_to(&b, "[");
@@ -1489,12 +1518,12 @@ static enum osc508_error make_form(const struct osc508 *s, struct name *name)
 	}
 	if (form->custom_count > 0)
 		puts_to(&b, "]");
-	if (form->actions) {
+	if (form->actions & ~(unsigned)OSC508_CUSTOM) { /* custom_actions says that (§9.1) */
 		int any = 0;
 		put_field(&b, "actions");
 		puts_to(&b, "[");
 		for (i = 0; i < COUNT(action_names); i++) {
-			if (!(form->actions & 1u << i))
+			if (!(form->actions & 1u << i) || 1u << i == OSC508_CUSTOM)
 				continue;
 			puts_to(&b, any ? ",\"" : "\"");
 			puts_to(&b, action_names[i]);
@@ -1528,9 +1557,11 @@ static enum osc508_error make_form(const struct osc508 *s, struct name *name)
 	put_count(&b, "level", e->level);
 	put_count(&b, "rows", e->rows);
 	put_count(&b, "cols", e->cols);
-	if ((e->has & HAS_CELL) && e->row >= 0 && e->col >= 0) {
+	if ((e->has & HAS_CELL) && e->row >= 0) {
 		put_field(&b, "row");
 		put_integer(&b, (unsigned long)e->row);
+	}
+	if ((e->has & HAS_CELL) && e->col >= 0) {
 		put_field(&b, "col");
 		put_integer(&b, (unsigned long)e->col);
 	}
@@ -1734,7 +1765,9 @@ enum osc508_error osc508_publish(struct osc508 *s, const struct osc508_tree *tre
 		state.focus = focus ? focus->id : state.root;
 		state.supplement = tree->supplement != 0;
 		state.region_rows = (int)clamp(tree->region_rows, 0, 65535);
-		state.region_cursor = (int)clamp(tree->region_cursor, 0, state.region_rows);
+		/* One outside the region is on the last row (§8.6). */
+		if (tree->region_cursor > 0 && tree->region_cursor <= state.region_rows)
+			state.region_cursor = tree->region_cursor;
 		if (!s->has_tree) {
 			/* The terminal has nothing, so there's nothing to compare with. */
 			for (i = 0; i < s->bucket_count; i++) {
@@ -1919,11 +1952,11 @@ static void put_word(struct buffer *b, const char *word)
 	puts_to(b, word);
 }
 
-static void put_quoted(struct buffer *b, const char *before, const char *text, size_t limit, int lines)
+static void put_quoted(struct buffer *b, const char *before, const char *text)
 {
 	if (text && *text) {
 		put_word(b, before);
-		put_text(b, text, limit, lines);
+		put_text(b, text, MAX_TEXT, 0);
 	}
 }
 
@@ -1939,18 +1972,21 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 {
 	const struct osc508_element *e = &p->element;
 	const struct placed *child;
-	int i, any = 0;
+	int i, any = 0, custom_count = 0;
+	long length = 0;
 	size_t n;
 	for (i = 0; i < depth; i++)
 		puts_to(b, "  ");
 	puts_to(b, role_name(e->role));
-	put_quoted(b, "", e->label, MAX_TEXT, 0);
-	if (!e->secret)
-		put_quoted(b, "value=", e->value, MAX_VALUE, has_lines(e));
-	put_quoted(b, "placeholder=", e->placeholder, MAX_TEXT, 0);
+	put_quoted(b, "", e->label);
+	if ((e->value && *e->value) || (!e->secret && is_field(e))) {
+		put_word(b, "value=");
+		length = put_text(b, e->value && !e->secret ? e->value : "", MAX_VALUE, has_lines(e));
+	}
+	put_quoted(b, "placeholder=", e->placeholder);
 	if (e->description && *e->description) {
 		put_word(b, "(");
-		puts_to(b, e->description);
+		put_clean(b, e->description, MAX_TEXT, 0, 0);
 		puts_to(b, ")");
 	}
 	if (e->selected == OSC508_TRUE)
@@ -1977,7 +2013,7 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 		put_word(b, "level=");
 		put_integer(b, (unsigned long)e->level);
 	}
-	if (e->has & HAS_NUMBER) {
+	if ((e->has & HAS_NUMBER) && isfinite(e->num)) {
 		put_word(b, "num=");
 		put_number(b, e->num);
 	}
@@ -1992,7 +2028,7 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 	}
 	if ((e->has & HAS_SELECTION) && !e->secret) {
 		put_word(b, "caret=");
-		put_integer(b, (unsigned long)clamp(e->caret, 0, LONG_MAX));
+		put_integer(b, (unsigned long)clamp(e->caret, 0, length));
 	}
 	for (i = 0; i < (int)COUNT(action_names); i++) {
 		if (!(e->actions & 1u << i) || (1 << i) == OSC508_CUSTOM)
@@ -2001,18 +2037,22 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 		puts_to(b, action_names[i]);
 		any = 1;
 	}
-	for (n = 0; n < e->custom_action_count; n++) {
+	for (n = 0; n < e->custom_action_count && custom_count < MAX_CUSTOM_ACTIONS; n++) {
+		if (!is_sendable(&e->custom_actions[n]))
+			continue;
 		puts_to(b, any ? ", " : " [");
-		puts_to(b, e->custom_actions[n].label ? e->custom_actions[n].label : "");
+		put_clean(b, e->custom_actions[n].label, MAX_TEXT, 0, 0);
+		custom_count++;
 		any = 1;
 	}
 	if (any)
 		puts_to(b, "]");
-	if (p->key && tree->focus && strcmp(p->key, tree->focus) == 0)
+	if (p->key && *p->key && tree->focus && strcmp(p->key, tree->focus) == 0)
 		put_word(b, "*");
-	puts_to(b, "\n");
-	for (child = p->first; child; child = child->next)
+	for (child = p->first; child; child = child->next) {
+		puts_to(b, "\n");
 		put_format(b, tree, child, depth + 1);
+	}
 }
 
 char *osc508_format(const struct osc508_tree *tree)

@@ -43,5 +43,5 @@ for example, got in zip(examples, out.stdout.splitlines(), strict=True):
     if got != want:
         failed += 1
         print(f"FAIL {example['name']}: got {got!r}, want {want!r}")
-print(f"shared examples: {len(examples) - failed} of {len(examples)} passed")
+print(f"shared replies: {len(examples) - failed} of {len(examples)} passed")
 sys.exit(failed > 0)

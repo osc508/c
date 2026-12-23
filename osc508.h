@@ -62,7 +62,7 @@ enum {
 	OSC508_SCROLL_DOWN = 1 << 8,
 	OSC508_SHOW_CONTEXT_MENU = 1 << 9,
 	OSC508_DISMISS = 1 << 10,
-	OSC508_CUSTOM = 1 << 11, /* set for you when there are custom_actions */
+	OSC508_CUSTOM = 1 << 11, /* only in osc508_action: elements have custom_actions */
 	/* These two need text_actions in the options. */
 	OSC508_SET_VALUE = 1 << 12,
 	OSC508_SET_SELECTION = 1 << 13
@@ -157,13 +157,16 @@ struct osc508_element {
 	int bounds[4];
 };
 
-/* A number, such as how far along a progress bar is, and what it can be. */
+/*
+ * A number, such as how far along a progress bar is, and what it can be. NAN
+ * leaves any of them out.
+ */
 void osc508_set_number(struct osc508_element *, double num, double min, double max);
 /* How much the number changes at a time. */
 void osc508_set_step(struct osc508_element *, double step);
 /* A caret, or a selection from anchor to caret, in code points into value. */
 void osc508_set_selection(struct osc508_element *, long anchor, long caret);
-/* A place in a table or grid, counted from 0. */
+/* A place in a table or grid, counted from 0. -1 leaves either out. */
 void osc508_set_cell(struct osc508_element *, long row, long col);
 /*
  * A rectangle of cells, relative to the program's region: the whole screen for
@@ -349,8 +352,8 @@ void osc508_close(struct osc508 *);
 const char *osc508_strerror(enum osc508_error);
 
 /*
- * Writes a tree out for a test to compare, one element to a line, without a
- * terminal (§11.5):
+ * Writes a tree out as it would be sent, for a test to compare, one element to
+ * a line, without a terminal (§11.5):
  *
  *     group "Files"
  *       option "main.go" selected 1/2 [click] *

@@ -21,9 +21,14 @@ build/replies: tests/replies.c osc508.c osc508.h
 	@mkdir -p build
 	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/replies.c -o $@ -lm
 
-test: build/osc508.o build/test build/replies
+build/trees: tests/trees.c osc508.c osc508.h
+	@mkdir -p build
+	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/trees.c -o $@ -lm
+
+test: build/osc508.o build/test build/replies build/trees
 	build/test
 	python3 tests/replies.py build/replies
+	python3 tests/trees.py build/trees
 
 clean:
 	rm -rf build
