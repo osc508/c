@@ -289,6 +289,30 @@ static void test_suspend(void)
 	finish(s);
 }
 
+static void test_clear(void)
+{
+	struct osc508 *s = connected();
+	take_written();
+	CHECK(!osc508_clear(s) && *take_written() == '\0'); /* there's no tree yet */
+	publish(s, list("a", "abc"));
+	publish(s, list("b", "abc"));
+	take_written();
+	FEED(s, DEMAND); /* the terminal still has the old one */
+	CHECK(!osc508_clear(s) && strcmp(take_written(), CLEAR) == 0);
+	CHECK(!osc508_clear(s) && *take_written() == '\0' && osc508_wanted(s));
+	publish(s, list("b", "abc"));
+	CHECK(count(sent(), "full") == 1 && messages == 1 && strstr(json, "\"seq\":3"));
+	FEED(s, IDLE);
+	CHECK(!osc508_clear(s) && *take_written() == '\0'); /* no one wants trees */
+	s->in = -1;
+	osc508_suspend(s);
+	osc508_resume(s);
+	FEED(s, DEMAND);
+	take_written();
+	CHECK(!osc508_clear(s) && *take_written() == '\0'); /* a new session has none */
+	finish(s);
+}
+
 static void test_announce(void)
 {
 	struct osc508 *s = connected();
@@ -585,6 +609,7 @@ int main(void)
 	test_repeated_demands();
 	test_actions();
 	test_suspend();
+	test_clear();
 	test_announce();
 	test_limits();
 	test_text();

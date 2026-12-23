@@ -329,6 +329,14 @@ int osc508_wanted(const struct osc508 *);
 enum osc508_error osc508_publish(struct osc508 *, const struct osc508_tree *);
 
 /*
+ * Says that there's no tree right now, such as on a screen the program can't
+ * describe yet (§4). Consumers go back to the terminal's text, and the session
+ * goes on, so publish a tree again when there is one. It does nothing if the
+ * terminal has no tree, or if no one wants trees.
+ */
+enum osc508_error osc508_clear(struct osc508 *);
+
+/*
  * Asks for something to be said that isn't on screen as an element, such as
  * "Copied to clipboard" (§4). Where it is on screen, use a status element. An
  * assertive one interrupts. It does nothing if no one wants trees.

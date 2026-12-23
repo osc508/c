@@ -58,6 +58,8 @@
 #define ENABLE "\033[?2508h"
 #define ENABLE_ACTIONS "\033[?2509h"
 #define ENABLE_TEXT_ACTIONS "\033[?2510h"
+/* Says that there's no tree right now (§4). */
+#define CLEAR "\033]508;t=clear\033\\"
 #define DISABLE "\033[?2508l"
 
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
@@ -534,6 +536,8 @@ struct osc508 {
 
 	/* Whether the terminal has a tree, and what it knows besides elements. */
 	int has_tree;
+	/* Whether it may have a tree, even if it needs a full one. */
+	int shown;
 	struct state {
 		uint32_t root, focus;
 		int supplement, region_rows, region_cursor;
@@ -1798,8 +1802,21 @@ enum osc508_error osc508_publish(struct osc508 *s, const struct osc508_tree *tre
 		}
 	}
 	s->has_tree = 1;
+	s->shown = 1;
 	s->sent = state;
 	forget(s, all.count);
+	return OSC508_OK;
+}
+
+enum osc508_error osc508_clear(struct osc508 *s)
+{
+	if (!s->wanted || !s->shown)
+		return OSC508_OK;
+	if (!write_all(s, CLEAR, strlen(CLEAR)))
+		return OSC508_ERR_WRITE;
+	s->has_tree = 0;
+	s->shown = 0;
+	s->since_full = 0;
 	return OSC508_OK;
 }
 
@@ -1873,6 +1890,7 @@ static void end(struct osc508 *s)
 	}
 	s->wanted = 0;
 	s->has_tree = 0;
+	s->shown = 0;
 	s->since_full = 0;
 	s->resyncs = 0;
 	s->chunk = MIN_CHUNK;
