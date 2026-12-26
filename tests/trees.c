@@ -55,7 +55,7 @@ static void print_hex(const char *data, size_t length)
 }
 
 /* Publishes the tree, and prints the JSON that was sent and the tree written out. */
-static void publish(struct osc508 *s, FILE *out)
+static void publish(struct osc508_client *s, FILE *out)
 {
 	static char sent[1 << 20];
 	char *format = osc508_format(tree), *payload;
@@ -90,10 +90,10 @@ static void publish(struct osc508 *s, FILE *out)
 	customs = 0;
 }
 
-static struct osc508 *session(FILE *out)
+static struct osc508_client *new_client(FILE *out)
 {
 	struct osc508_options options = { 0 };
-	struct osc508 *s;
+	struct osc508_client *s;
 	options.name = "t";
 	s = osc508_new(-1, fileno(out), &options);
 	osc508_start(s);
@@ -106,7 +106,7 @@ int main(void)
 {
 	static char line[1 << 17];
 	FILE *out = tmpfile();
-	struct osc508 *s = NULL;
+	struct osc508_client *s = NULL;
 	if (!out)
 		return 2;
 	while (fgets(line, sizeof line, stdin)) {
@@ -117,18 +117,18 @@ int main(void)
 #define FLAG(name) else if (IS(#name)) e->name = 1
 #define STATE(name) else if (IS(#name)) e->name = (enum osc508_state)integer()
 #define KEYS(name) else if (IS(#name)) { int i = 0; while (e->name[i]) i++; e->name[i] = text(); }
-		if (IS("session")) {
+		if (IS("client")) {
 			osc508_close(s);
-			s = session(out);
+			s = new_client(out);
 		} else if (IS("tree")) {
 			tree = osc508_tree_new();
 		} else if (IS("tree_focus")) {
 			tree->focus = text();
 		} else if (IS("supplement")) {
-			tree->supplement = 1;
+			tree->presentation = OSC508_PRESENTATION_SUPPLEMENT;
 		} else if (IS("region")) {
-			tree->region_rows = (int)integer();
-			tree->region_cursor = (int)integer();
+			int rows = (int)integer();
+			osc508_set_region(tree, rows, (int)integer());
 		} else if (IS("add")) {
 			long depth = integer();
 			const char *role = word(), *key = text();

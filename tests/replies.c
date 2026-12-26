@@ -22,13 +22,13 @@ static void on_action(void *user, const struct osc508_action *a)
 	while (1u << bit != a->name)
 		bit++;
 	printf("action %lu %s", id, action_names[bit]);
-	if (a->name == OSC508_CUSTOM)
+	if (a->name == OSC508_ACTION_CUSTOM)
 		printf(" %d", a->custom_id);
-	if (a->name == OSC508_SET_SELECTION)
+	if (a->name == OSC508_ACTION_SET_SELECTION)
 		printf(" %ld %ld", a->anchor, a->caret);
-	if (a->name == OSC508_SET_VALUE && !a->value)
+	if (a->name == OSC508_ACTION_SET_VALUE && !a->value)
 		printf(" %g", a->num);
-	if (a->name == OSC508_SET_VALUE && a->value) {
+	if (a->name == OSC508_ACTION_SET_VALUE && a->value) {
 		const char *c;
 		printf(" ");
 		for (c = a->value; *c; c++)
@@ -45,9 +45,9 @@ int main(void)
 		static const struct osc508_custom_action custom[] = { { 3, "three" } };
 		unsigned long id;
 		struct osc508_options options = { 0 };
-		struct osc508 *s;
+		struct osc508_client *s;
 		struct osc508_tree *tree = osc508_tree_new();
-		struct osc508_element *e = osc508_add(tree, NULL, OSC508_TEXTBOX, "node");
+		struct osc508_element *e = osc508_add(tree, NULL, OSC508_ROLE_TEXTBOX, "node");
 		char *word = strtok(line, " \n");
 		id = strtoul(word, NULL, 10);
 		e->actions = ~0u;

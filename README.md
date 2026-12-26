@@ -28,34 +28,34 @@ options.name = "myapp";
 options.on_demand = on_demand; /* publish the tree of what's on screen */
 options.on_action = on_action; /* the user clicked something */
 
-struct osc508 *session = osc508_new(STDIN_FILENO, STDOUT_FILENO, &options);
-osc508_start(session);
+struct osc508_client *client = osc508_new(STDIN_FILENO, STDOUT_FILENO, &options);
+osc508_start(client);
 
 /* For everything the program reads from the terminal: */
-osc508_feed(session, input, length);
+osc508_feed(client, input, length);
 
 /* After each frame: */
-if (osc508_wanted(session)) {
+if (osc508_wanted(client)) {
 	struct osc508_tree *tree = osc508_tree_new();
 	struct osc508_element *list, *item;
 
-	list = osc508_add(tree, NULL, OSC508_LISTBOX, "files");
+	list = osc508_add(tree, NULL, OSC508_ROLE_LISTBOX, "files");
 	list->label = "Files";
 
-	item = osc508_add(tree, list, OSC508_OPTION, "file:main.c");
+	item = osc508_add(tree, list, OSC508_ROLE_OPTION, "file:main.c");
 	item->label = "main.c, modified";
 	item->selected = OSC508_TRUE;
 	item->pos = 1;
 	item->size = 1;
-	item->actions = OSC508_CLICK;
+	item->actions = OSC508_ACTION_CLICK;
 
 	tree->focus = "file:main.c";
-	osc508_publish(session, tree);
+	osc508_publish(client, tree);
 	osc508_tree_free(tree);
 }
 
 /* Before the program exits: */
-osc508_close(session);
+osc508_close(client);
 ```
 
 ## Handling input
@@ -64,14 +64,14 @@ Pass everything your program reads from the terminal through `osc508_feed`
 before you handle it yourself.
 
 OSC 508 is two-way, so the terminal sends messages back to your program. They
-arrive mixed in with key presses. The session needs to see them to know when to
+arrive mixed in with key presses. The client needs to see them to know when to
 send the accessibility tree, and when the user has clicked something.
 
-`osc508_feed` returns `OSC508_MESSAGE` when the input was only for the session,
-so your own input handling can skip it:
+`osc508_feed` returns `OSC508_INPUT_MESSAGE` when the input was only for the
+client, so your own input handling can skip it:
 
 ```c
-if (osc508_feed(session, input, length) != OSC508_MESSAGE) {
+if (osc508_feed(client, input, length) != OSC508_INPUT_MESSAGE) {
 	/* Not just OSC 508 messages, so handle it as usual. */
 	handle_keys(input, length);
 }
@@ -92,7 +92,7 @@ define_key("\033]508;", KEY_OSC_MESSAGE);
 ```
 
 When you get one, pass its characters to `osc508_feed`, and then the characters
-that follow, for as long as it returns `OSC508_PARTIAL`.
+that follow, for as long as it returns `OSC508_INPUT_PARTIAL`.
 [`examples/menu.c`](examples/menu.c) is a whole program that does this.
 
 Publish after `refresh`, so that the frame reaches the terminal before the tree
@@ -101,16 +101,16 @@ that describes it.
 ## Opening other programs and exiting
 
 Some programs hand the terminal over to another one for a while, such as when a
-mail program opens your editor to write a message. Tell the session before you
+mail program opens your editor to write a message. Tell the client before you
 do that, and again when you're back:
 
 ```c
-osc508_suspend(session);
+osc508_suspend(client);
 open_editor();
-osc508_resume(session);
+osc508_resume(client);
 ```
 
-While the session is suspended, the terminal stops showing your program's
+While the client is suspended, the terminal stops showing your program's
 accessibility tree and stops sending it messages. Without this, a screen reader
 could keep describing your program while the editor is open, and leftover OSC
 508 messages could end up in the editor as if the user had typed them.

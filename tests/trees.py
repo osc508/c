@@ -57,8 +57,7 @@ def publish(tree):
     if tree.get("presentation") == "supplement":
         yield "supplement"
     if tree.get("region"):
-        # The library counts the cursor's row from 1.
-        yield f"region {tree['region']['rows']} {tree['region'].get('cursor', -1) + 1}"
+        yield f"region {tree['region']['rows']} {tree['region'].get('cursor', -1)}"
     yield from add(tree["root"], 0)
     yield "publish"
 
@@ -66,7 +65,7 @@ def publish(tree):
 examples = json.loads((HERE / "trees.json").read_text(encoding="utf-8"))
 commands = []
 for example in examples:
-    commands += ["session", *publish(example["tree"])]
+    commands += ["client", *publish(example["tree"])]
     if "then" in example:
         commands += publish(example["then"])
 out = subprocess.run([sys.argv[1]], input="\n".join(commands) + "\n", stdout=subprocess.PIPE, text=True, check=True)
