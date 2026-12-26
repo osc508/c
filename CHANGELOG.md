@@ -2,6 +2,18 @@
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
+## [0.2.0](https://github.com/osc508/c/releases/tag/v0.2.0) - 2026-12-26
+
+- **Breaking:** roles start with `OSC508_ROLE_`, actions with `OSC508_ACTION_`, and what `osc508_feed` returns with `OSC508_INPUT_`. For example, `OSC508_BUTTON` is now `OSC508_ROLE_BUTTON`.
+- **Breaking:** `struct osc508` is `struct osc508_client`.
+- **Breaking:** set an inline program's region with `osc508_set_region(tree, rows, cursor)`, not the tree's fields. The cursor's row counts from 0 instead of 1, and -1 is the last one.
+- **Breaking:** the tree's `supplement` is now `presentation`. Set it to `OSC508_PRESENTATION_SUPPLEMENT` instead of 1.
+- **Breaking:** `osc508_announce` takes `OSC508_PRIORITY_POLITE` or `OSC508_PRIORITY_ASSERTIVE` instead of 0 or 1.
+- A region of more than 65535 rows isn't sent, because terminals ignore it. It used to be sent as 65535 rows.
+- `osc508_strerror` has the same wording as the other libraries.
+
+It follows [draft 0.3.19 of the spec](https://osc508.github.io/spec/).
+
 ## [0.1.0](https://github.com/osc508/c/releases/tag/v0.1.0) - 2026-12-23
 
 The first release of OSC 508 for C. There's nothing to install: copy `osc508.h` and `osc508.c` into your program. They need C99, POSIX and the maths library, and work with ncurses or without it.
