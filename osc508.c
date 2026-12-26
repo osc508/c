@@ -27,6 +27,8 @@
 #define MAX_TEXT 1024
 #define MAX_VALUE (16 * 1024)
 #define MAX_CUSTOM_ACTIONS 16
+/* The most columns or rows a terminal can have. */
+#define MAX_CELLS 65535
 
 /* What every terminal has to accept (§5.1). */
 #define MIN_CHUNK (4 * 1024)
@@ -1585,11 +1587,11 @@ static enum osc508_error make_form(const struct osc508 *s, struct name *name)
 	}
 	if (e->has & HAS_BOUNDS) {
 		/* Without the part above or to the left of the screen (§7.5). */
-		long col = clamp(e->bounds[0], 0, 65535), row = clamp(e->bounds[1], 0, 65535);
+		long col = clamp(e->bounds[0], 0, MAX_CELLS), row = clamp(e->bounds[1], 0, MAX_CELLS);
 		char text[80];
 		snprintf(text, sizeof text, "[%ld,%ld,%ld,%ld]", col, row,
-			 clamp((long)e->bounds[0] + e->bounds[2] - col, 0, 65535),
-			 clamp((long)e->bounds[1] + e->bounds[3] - row, 0, 65535));
+			 clamp((long)e->bounds[0] + e->bounds[2] - col, 0, MAX_CELLS),
+			 clamp((long)e->bounds[1] + e->bounds[3] - row, 0, MAX_CELLS));
 		put_field(&b, "bounds");
 		puts_to(&b, text);
 	}
@@ -1768,7 +1770,9 @@ enum osc508_error osc508_publish(struct osc508 *s, const struct osc508_tree *tre
 		state.root = all.first->id;
 		state.focus = focus ? focus->id : state.root;
 		state.supplement = tree->supplement != 0;
-		state.region_rows = (int)clamp(tree->region_rows, 0, 65535);
+		/* More rows than a terminal can have is no region, like none (§8.6). */
+		if (tree->region_rows > 0 && tree->region_rows <= MAX_CELLS)
+			state.region_rows = tree->region_rows;
 		/* One outside the region is on the last row (§8.6). */
 		if (tree->region_cursor > 0 && tree->region_cursor <= state.region_rows)
 			state.region_cursor = tree->region_cursor;
@@ -1949,7 +1953,7 @@ const char *osc508_strerror(enum osc508_error error)
 	case OSC508_ERR_TOO_DEEP:
 		return "the tree is more than 64 levels deep";
 	case OSC508_ERR_TOO_MANY_NODES:
-		return "the tree has more elements than the terminal takes";
+		return "the tree has more nodes than the terminal takes";
 	case OSC508_ERR_TOO_MANY_CHILDREN:
 		return "an element has more than 2000 children";
 	case OSC508_ERR_TOO_LARGE:
@@ -1957,7 +1961,7 @@ const char *osc508_strerror(enum osc508_error error)
 	case OSC508_ERR_MEMORY:
 		return "out of memory";
 	case OSC508_ERR_WRITE:
-		return "can't write to the terminal";
+		return "the terminal can't be written to";
 	}
 	return "unknown error";
 }

@@ -440,6 +440,13 @@ static void test_fields(void)
 	CHECK(strstr(json, "{\"id\":2,\"role\":\"progressbar\",\"num\":0.1,\"min\":-2,\"step\":1e+21,\"labelled_by\":[3],\"bounds\":[0,2,2,1]}"));
 	CHECK(strstr(json, "{\"id\":3,\"role\":\"option\",\"selected\":false,\"checked\":\"mixed\",\"row\":0,\"col\":3,\"live\":\"polite\"}"));
 	CHECK(strstr(json, "\"children\":[2,3,4]"));
+
+	/* More rows than a terminal can have is no region. */
+	tree = osc508_tree_new();
+	osc508_add(tree, NULL, OSC508_GROUP, "root");
+	tree->region_rows = 65536;
+	sent_element(s, tree);
+	CHECK(strstr(json, "\"region\":null"));
 	finish(s);
 }
 

@@ -128,7 +128,8 @@ struct osc508_element {
 	unsigned disabled : 1;
 	unsigned required : 1;
 	unsigned invalid : 1;
-	unsigned secret : 1; /* a password, whose value is never sent */
+	/* "protected" in the protocol, which is a keyword in C++. Its value is never sent. */
+	unsigned secret : 1;
 	unsigned multiline : 1;
 	unsigned multiselectable : 1;
 	unsigned readonly : 1;
@@ -254,8 +255,9 @@ struct osc508_options {
 	 */
 	void (*on_action)(void *user, const struct osc508_action *);
 	/*
-	 * Set if the program's input parser passes OSC sequences to osc508_feed. If
-	 * not, text actions aren't asked for (§9.3).
+	 * Set if OSC sequences in the program's input reach osc508_feed, and its own
+	 * input parser doesn't take them for typing. If not, text actions aren't
+	 * asked for (§9.3).
 	 */
 	int text_actions;
 };
@@ -364,7 +366,7 @@ const char *osc508_strerror(enum osc508_error);
  * a line, without a terminal (§11.5):
  *
  *     group "Files"
- *       option "main.go" selected 1/2 [click] *
+ *       option "main.c" selected 1/2 [click] *
  *
  * The focus is marked with a star. Free the result. Don't log it: it has
  * everything that's on screen in it (§12.4). Returns NULL without memory.

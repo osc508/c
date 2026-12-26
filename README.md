@@ -16,6 +16,8 @@ There's nothing to install. Copy `osc508.h` and `osc508.c` into your program and
 compile them with it. They need C99, POSIX and the maths library (`-lm`), and
 work with ncurses or without it. `osc508.h` explains every type and function.
 
+The protocol is a draft, so expect breaking changes in 0.x releases.
+
 ```c
 #include "osc508.h"
 ```
@@ -55,8 +57,6 @@ if (osc508_wanted(session)) {
 /* Before the program exits: */
 osc508_close(session);
 ```
-
-The protocol is a draft, so expect breaking changes in 0.x releases.
 
 ## Handling input
 
