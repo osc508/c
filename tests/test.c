@@ -381,7 +381,7 @@ static void test_text(void)
 	osc508_set_selection(e, -1, 9);
 	sent_element(s, tree);
 	CHECK(strstr(json, "\"label\":\"a [31mb c d \\\"\\\\ \xef\xbf\xbd "));
-	CHECK(strstr(json, "\"value\":\"x y\",\"sel\":{\"anchor\":0,\"focus\":3}"));
+	CHECK(strstr(json, "\"value\":\"x y\",\"selection\":{\"anchor\":0,\"focus\":3}"));
 
 	tree = osc508_tree_new();
 	e = osc508_add(tree, NULL, OSC508_ROLE_TEXTBOX, "e");
@@ -405,7 +405,7 @@ static void test_text(void)
 	e->value = "hunter2";
 	osc508_set_selection(e, 7, 7);
 	sent_element(s, tree);
-	CHECK(strstr(json, "\"protected\":true") && !strstr(json, "hunter2") && !strstr(json, "sel") && !strstr(json, "value"));
+	CHECK(strstr(json, "\"secret\":true") && !strstr(json, "hunter2") && !strstr(json, "selection") && !strstr(json, "value"));
 
 	tree = osc508_tree_new();
 	osc508_add(tree, NULL, OSC508_ROLE_COMBOBOX, "e");

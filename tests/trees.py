@@ -35,8 +35,8 @@ def add(element, depth):
             yield from (f"{name} {text(key)}" for key in value)
         elif name in ("selected", "checked", "expanded", "pressed"):
             yield f"{name} {STATES[value]}"
-        elif name == "sel":
-            yield f"sel {value['anchor']} {value['focus']}"
+        elif name == "selection":
+            yield f"selection {value['anchor']} {value['focus']}"
         elif name == "bounds":
             yield "bounds " + " ".join(map(str, value))
         elif name == "live":

@@ -2,6 +2,13 @@
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
+## Unreleased
+
+- **Breaking:** a secret element is sent with the field `secret` instead of `protected`, and the written-out tree says `secret` too. The name in C hasn't changed. A terminal that only knows `protected` presents the field as an ordinary one, but its value still isn't sent.
+- **Breaking:** the active descendant is sent as `active_descendant` instead of `active`, and the selection as `selection` instead of `sel`. Your code doesn't change, but a terminal that only knows the old names ignores the new ones.
+
+It follows draft 0.3.22 of the spec.
+
 ## [0.2.0](https://github.com/osc508/c/releases/tag/v0.2.0) - 2026-12-26
 
 - **Breaking:** roles start with `OSC508_ROLE_`, actions with `OSC508_ACTION_`, and what `osc508_feed` returns with `OSC508_INPUT_`. For example, `OSC508_BUTTON` is now `OSC508_ROLE_BUTTON`.

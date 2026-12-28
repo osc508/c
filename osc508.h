@@ -143,7 +143,7 @@ struct osc508_element {
 	unsigned disabled : 1;
 	unsigned required : 1;
 	unsigned invalid : 1;
-	/* "protected" in the protocol, which is a keyword in C++. Its value is never sent. */
+	/* Holds a secret, such as a password. Its value is never sent. */
 	unsigned secret : 1;
 	unsigned multiline : 1;
 	unsigned multiselectable : 1;

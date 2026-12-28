@@ -161,7 +161,7 @@ int main(void)
 		} else if (IS("cell")) {
 			long row = integer(), col = integer();
 			osc508_set_cell(e, row, col);
-		} else if (IS("sel")) {
+		} else if (IS("selection")) {
 			long anchor = integer(), caret = integer();
 			osc508_set_selection(e, anchor, caret);
 		} else if (IS("bounds")) {
@@ -173,9 +173,9 @@ int main(void)
 			while (i < COUNT(live_names) && strcmp(live_names[i], name) != 0)
 				i++;
 			e->live = (enum osc508_live)i;
-		} else if (IS("active")) {
+		} else if (IS("active_descendant")) {
 			e->active_descendant = text();
-		} else if (IS("protected")) {
+		} else if (IS("secret")) {
 			e->secret = 1;
 		} else if (IS("publish")) {
 			publish(s, out);

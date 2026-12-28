@@ -1500,7 +1500,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 			length = put_text(&b, value, MAX_VALUE, form->lines);
 		}
 		if (e->has & HAS_SELECTION) {
-			put_field(&b, "sel");
+			put_field(&b, "selection");
 			puts_to(&b, "{\"anchor\":");
 			put_integer(&b, (unsigned long)clamp(e->anchor, 0, length));
 			puts_to(&b, ",\"focus\":");
@@ -1554,7 +1554,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	put_flag(&b, "disabled", e->disabled);
 	put_flag(&b, "required", e->required);
 	put_flag(&b, "invalid", e->invalid);
-	put_flag(&b, "protected", e->secret);
+	put_flag(&b, "secret", e->secret);
 	put_flag(&b, "multiline", e->multiline);
 	put_flag(&b, "multiselectable", e->multiselectable);
 	put_flag(&b, "readonly", e->readonly);
@@ -1589,7 +1589,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	put_related(s, &b, "controls", e->controls);
 	active = find_in_tree(s, e->active_descendant);
 	if (active) {
-		put_field(&b, "active");
+		put_field(&b, "active_descendant");
 		put_integer(&b, active->id);
 	}
 	if (e->has & HAS_BOUNDS) {
@@ -2033,7 +2033,7 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 	if (e->invalid)
 		put_word(b, "invalid");
 	if (e->secret)
-		put_word(b, "protected");
+		put_word(b, "secret");
 	if (e->multiselectable)
 		put_word(b, "multiselectable");
 	if (e->readonly)
