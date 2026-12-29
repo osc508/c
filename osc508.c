@@ -485,6 +485,15 @@ static int is_field(const struct osc508_element *e)
 	       ((e->actions & OSC508_ACTION_SET_VALUE) && !(e->priv.has & HAS_NUMBER));
 }
 
+/*
+ * Whether the element has a value to send. For most elements an empty one is
+ * none, but an empty status says that there's no message now.
+ */
+static int has_value(const struct osc508_element *e)
+{
+	return (e->value && (*e->value || e->role == OSC508_ROLE_STATUS)) || is_field(e);
+}
+
 /* Sessions */
 
 /* An element as it was sent, and what's needed to check actions on it. */
@@ -1504,7 +1513,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	if (!e->secret) { /* or its value, or how long it is, would get out (§12.3) */
 		const char *value = e->value ? e->value : "";
 		long length = 0;
-		if (*value || is_field(e)) {
+		if (has_value(e)) {
 			put_field(&b, "value");
 			length = put_text(&b, value, MAX_VALUE, form->lines);
 		}
@@ -2022,7 +2031,7 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 		puts_to(b, "  ");
 	puts_to(b, role_name(e->role));
 	put_quoted(b, "", e->label);
-	if ((e->value && *e->value) || (!e->secret && is_field(e))) {
+	if (e->secret ? e->value && *e->value : has_value(e)) {
 		put_word(b, "value=");
 		length = put_text(b, e->value && !e->secret ? e->value : "", MAX_VALUE, has_lines(e));
 	}

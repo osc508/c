@@ -373,7 +373,7 @@ static void test_text(void)
 	struct osc508_tree *tree = osc508_tree_new();
 	struct osc508_element *e = osc508_add(tree, NULL, OSC508_ROLE_TEXTBOX, "e");
 	static char large[2001];
-	char *label;
+	char *label, *text;
 	int i;
 	take_written();
 	e->label = "a\033[31mb\nc\xc2\x9b" "d \"\\ \xff \xed\xa0\x80";
@@ -409,6 +409,17 @@ static void test_text(void)
 
 	tree = osc508_tree_new();
 	osc508_add(tree, NULL, OSC508_ROLE_COMBOBOX, "e");
+	CHECK(!strstr(sent_element(s, tree), "value"));
+
+	tree = osc508_tree_new();
+	osc508_add(tree, NULL, OSC508_ROLE_STATUS, "e")->value = "";
+	text = osc508_format(tree);
+	CHECK(text && !strcmp(text, "status value=\"\""));
+	free(text);
+	CHECK(strstr(sent_element(s, tree), "\"value\":\"\""));
+
+	tree = osc508_tree_new();
+	osc508_add(tree, NULL, OSC508_ROLE_STATUS, "e")->label = "3 results";
 	CHECK(!strstr(sent_element(s, tree), "value"));
 	finish(s);
 }

@@ -128,8 +128,9 @@ struct osc508_element {
 	/*
 	 * The element's text. An empty one is sent for a textbox, a searchbox, and
 	 * an element with a caret or with OSC508_ACTION_SET_VALUE and no number.
-	 * A combobox that the user types in needs one of those, or the terminal
-	 * takes it for one that only opens a menu.
+	 * A combobox that the user types in needs one of those last two, or the
+	 * terminal takes it for one that only opens a menu. An empty one is sent for
+	 * a status too, unless it's NULL.
 	 */
 	const char *value;
 	const char *description;
