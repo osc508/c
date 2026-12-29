@@ -3,8 +3,8 @@
  *
  * OSC 508 is a draft escape sequence protocol that lets a terminal program
  * describe its interface using semantics similar to ARIA alongside each frame
- * it draws. This follows draft 0.3.18,
- * https://osc508.github.io/specification/0.3.18/, and §
+ * it draws. This follows draft 0.3.25,
+ * https://osc508.github.io/specification/0.3.25/, and §
  * refers to its sections.
  *
  * Copy osc508.h and osc508.c into your program. They need C99, POSIX and
