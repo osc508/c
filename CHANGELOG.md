@@ -2,14 +2,14 @@
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
-## Unreleased
+## [0.3.0](https://github.com/osc508/c/releases/tag/v0.3.0) - 2026-12-29
 
 - **Breaking:** a secret element is sent with the field `secret` instead of `protected`, and the written-out tree says `secret` too. The name in C hasn't changed. A terminal that only knows `protected` presents the field as an ordinary one, but its value still isn't sent.
 - **Breaking:** the active descendant is sent as `active_descendant` instead of `active`, and the selection as `selection` instead of `sel`. Your code doesn't change, but a terminal that only knows the old names ignores the new ones.
 - `item->selected = (i == current)` said that the current item was *not* selected, because `OSC508_FALSE` was 1. `OSC508_TRUE` is 1 now. It's still best to write `OSC508_BOOL(i == current)`, which also says that the other items aren't selected. If your code uses the names, only compile it again.
 - **Breaking:** an element's `num`, `min`, `max`, `step`, `row`, `col`, `anchor`, `caret`, `bounds` and `has` are private. Setting them did nothing, unless you also set `has`. Use `osc508_set_number`, `osc508_set_step`, `osc508_set_cell`, `osc508_set_selection` and `osc508_set_bounds`.
 
-It follows draft 0.3.22 of the spec.
+It follows [draft 0.3.22 of the spec](https://osc508.github.io/specification/0.3.22/).
 
 ## [0.2.0](https://github.com/osc508/c/releases/tag/v0.2.0) - 2026-12-26
 
