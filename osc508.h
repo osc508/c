@@ -77,12 +77,15 @@ enum {
  */
 enum osc508_state {
 	OSC508_UNSET,
+	OSC508_TRUE, /* 1, so that a comparison that is true says so */
 	OSC508_FALSE,
-	OSC508_TRUE,
 	OSC508_MIXED /* for checked only */
 };
 
-/* OSC508_TRUE or OSC508_FALSE. */
+/*
+ * OSC508_TRUE or OSC508_FALSE. Use this for a condition: without it, a false one
+ * is OSC508_UNSET.
+ */
 #define OSC508_BOOL(condition) ((condition) ? OSC508_TRUE : OSC508_FALSE)
 
 /* What a tree does to the terminal's own text (§11.3). */
@@ -165,12 +168,17 @@ struct osc508_element {
 	const char *controls[4];
 	const char *active_descendant;
 
-	/* Set these with the functions below, because they can be zero. */
-	unsigned has;
-	double num, min, max, step;
-	long row, col;
-	long anchor, caret;
-	int bounds[4];
+	/*
+	 * Private. The functions below set these, because zero doesn't leave them
+	 * out.
+	 */
+	struct {
+		unsigned has;
+		double num, min, max, step;
+		long row, col;
+		long anchor, caret;
+		int bounds[4];
+	} priv;
 };
 
 /*

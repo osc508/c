@@ -432,13 +432,18 @@ static void test_fields(void)
 	e->checked = OSC508_MIXED;
 	e->live = OSC508_LIVE_POLITE;
 	e->pos = -1;
+	/* A comparison that is true doesn't say the opposite. */
+	e = osc508_add(tree, root, OSC508_ROLE_OPTION, "c");
+	e->selected = e->pos == 0;
+	e->expanded = e->pos != 0;
 	/* A second one with the same key gets another name. */
 	osc508_add(tree, root, OSC508_ROLE_TEXT, "b");
 	sent_element(s, tree);
 	CHECK(strstr(json, "\"region\":{\"rows\":5,\"cursor\":0}"));
 	CHECK(strstr(json, "{\"id\":2,\"role\":\"progressbar\",\"num\":0.1,\"min\":-2,\"step\":1e+21,\"labelled_by\":[3],\"bounds\":[0,2,2,1]}"));
 	CHECK(strstr(json, "{\"id\":3,\"role\":\"option\",\"selected\":false,\"checked\":\"mixed\",\"row\":0,\"col\":3,\"live\":\"polite\"}"));
-	CHECK(strstr(json, "\"children\":[2,3,4]"));
+	CHECK(strstr(json, "{\"id\":4,\"role\":\"option\",\"selected\":true}"));
+	CHECK(strstr(json, "\"children\":[2,3,4,5]"));
 
 	/* More rows than a terminal can have is no region. */
 	tree = osc508_tree_new();

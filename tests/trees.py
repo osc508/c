@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-STATES = {False: 1, True: 2, "mixed": 3}
+STATES = {True: 1, False: 2, "mixed": 3}
 
 
 def text(value):
