@@ -18,6 +18,8 @@ work with ncurses or without it. `osc508.h` explains every type and function.
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
+The [API documentation](https://osc508.github.io/libraries/c/latest/) covers every type.
+
 ```c
 #include "osc508.h"
 ```
