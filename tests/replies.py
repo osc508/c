@@ -19,7 +19,7 @@ def line(message):
     if kind == "idle":
         return "idle"
     if kind == "capabilities":
-        return f"capabilities {message['chunk']} {message['message']} {message['nodes']}"
+        return f"capabilities {message['chunk']} {message['message']} {message['nodes']}{' :k=' + message['key'] if 'key' in message else ''}"
     words = ["action", message["node"], message["action"]]
     words += [message[k] for k in ("custom_id", "anchor", "focus", "num") if k in message]
     if "value" in message:

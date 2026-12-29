@@ -80,8 +80,9 @@ int main(void)
 			if (found)
 				printf("demand %d|", s->resyncs);
 			if (s->chunk)
-				printf("capabilities %lu %lu %lu|", (unsigned long)s->chunk,
-				       (unsigned long)s->message, (unsigned long)s->nodes);
+				printf("capabilities %lu %lu %lu%s%s|", (unsigned long)s->chunk,
+				       (unsigned long)s->message, (unsigned long)s->nodes,
+				       s->key[0] ? " " : "", s->key);
 			if (!s->wanted)
 				printf("idle|");
 			s->chunk = 0;

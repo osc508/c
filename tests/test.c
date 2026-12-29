@@ -298,7 +298,7 @@ static void test_clear(void)
 	publish(s, list("b", "abc"));
 	take_written();
 	FEED(s, DEMAND); /* the terminal still has the old one */
-	CHECK(!osc508_clear(s) && strcmp(take_written(), CLEAR) == 0);
+	CHECK(!osc508_clear(s) && strcmp(take_written(), "\033]508;t=clear\033\\") == 0);
 	CHECK(!osc508_clear(s) && *take_written() == '\0' && osc508_wanted(s));
 	publish(s, list("b", "abc"));
 	CHECK(count(sent(), "full") == 1 && messages == 1 && strstr(json, "\"seq\":3"));
@@ -491,6 +491,38 @@ static void test_chunks(void)
 	finish(s);
 }
 
+static void test_session_key(void)
+{
+	struct osc508_client *s = connected();
+	const char *written;
+	take_written();
+	FEED(s, "\033[?508;1;1;4;1024;10000;7;12345;54321;33333y" DEMAND);
+	publish(s, list("a", "a"));
+	CHECK(strstr(take_written(), "t=update:f=1:k=12345.54321.33333;"));
+	publish(s, list("b", "b"));
+	CHECK(strstr(take_written(), ":k=12345.54321.33333;"));
+	osc508_announce(s, "hi", OSC508_PRIORITY_POLITE);
+	CHECK(strstr(take_written(), "t=announce:k=12345.54321.33333;"));
+	osc508_clear(s);
+	CHECK(strcmp(take_written(), "\033]508;t=clear:k=12345.54321.33333\033\\") == 0);
+	/* The terminal starts a session over if the mode is set again. */
+	FEED(s, "\033[?508;1;1;4;1024;10000;7;65535;65535;65535y" DEMAND);
+	s->chunk = 100;
+	publish(s, list("a", "a"));
+	written = take_written();
+	CHECK(count(written, "\033]508;") > 1);
+	CHECK(count(written, "\033]508;") == count(written, ":k=65535.65535.65535:i="));
+	CHECK(strcspn(written, "\\") < 100);
+	/* The next session has its own. */
+	osc508_suspend(s);
+	osc508_resume(s);
+	FEED(s, DEMAND);
+	take_written();
+	publish(s, list("a", "a"));
+	CHECK(strstr(take_written(), "t=update:f=1;"));
+	finish(s);
+}
+
 static void test_feed(void)
 {
 	struct osc508_client *s = new_client(0);
@@ -627,6 +659,7 @@ int main(void)
 	test_fields();
 	test_locale();
 	test_chunks();
+	test_session_key();
 	test_feed();
 	test_unsupported();
 	test_drain();
