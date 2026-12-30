@@ -200,6 +200,17 @@ void osc508_set_cell(struct osc508_element *, long row, long col);
  * reading, so give it to the focused element and to those that take actions.
  */
 void osc508_set_bounds(struct osc508_element *, int col, int row, int cols, int rows);
+/*
+ * Cuts the element's bounds to a rectangle, such as the screen or the window
+ * that it's in. If no cell of them is inside, the element has no bounds.
+ */
+void osc508_clip_bounds(struct osc508_element *, int col, int row, int cols, int rows);
+/*
+ * Makes the element's bounds the smallest rectangle around them and this one,
+ * such as for a label and the field next to it. One without cells doesn't
+ * count, and an element without bounds gets this one.
+ */
+void osc508_union_bounds(struct osc508_element *, int col, int row, int cols, int rows);
 
 /* The program's whole interface, as it is on screen now. */
 struct osc508_tree {

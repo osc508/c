@@ -646,6 +646,69 @@ static void test_format(void)
 	osc508_tree_free(NULL);
 }
 
+/* Whether the element has these bounds. Without cells, it means none at all. */
+static int has_bounds(const struct osc508_element *e, int col, int row, int cols, int rows)
+{
+	const int *b = e->priv.bounds;
+	if (cols == 0)
+		return !(e->priv.has & HAS_BOUNDS);
+	return (e->priv.has & HAS_BOUNDS) && b[0] == col && b[1] == row && b[2] == cols && b[3] == rows;
+}
+
+static void test_bounds(void)
+{
+	/* What the bounds are, and what's left of them in a pane at 10, 5 of 20 by 10. */
+	static const int clips[][8] = {
+		{ 12, 6, 3, 1, 12, 6, 3, 1 },
+		{ -5, -5, 80, 24, 10, 5, 20, 10 },
+		{ 5, 14, 10, 4, 10, 14, 5, 1 },
+		{ 25, 3, 10, 4, 25, 5, 5, 2 },
+		{ 30, 5, 5, 1, 0, 0, 0, 0 },
+		{ 10, 0, 5, 5, 0, 0, 0, 0 },
+		{ 12, 6, 0, 1, 0, 0, 0, 0 },
+		{ 12, 6, 3, -1, 0, 0, 0, 0 },
+		{ 12, 6, INT_MAX, 1, 12, 6, 18, 1 }
+	};
+	/* What's joined to 2, 3 of 6 by 1, and the bounds around both. */
+	static const int unions[][8] = {
+		{ 10, 3, 20, 1, 2, 3, 28, 1 },
+		{ -1, 5, 4, 2, -1, 3, 9, 4 },
+		{ 3, 3, 1, 1, 2, 3, 6, 1 },
+		{ 50, 50, 0, 1, 2, 3, 6, 1 },
+		{ 1, 3, INT_MAX, 1, 1, 3, INT_MAX, 1 },
+		{ -1, 3, INT_MAX, 1, -1, 3, INT_MAX, 1 }
+	};
+	struct osc508_tree *tree = osc508_tree_new();
+	struct osc508_element *e = osc508_add(tree, NULL, OSC508_ROLE_GROUP, "root");
+	size_t i;
+
+	osc508_clip_bounds(e, 0, 0, 80, 24);
+	CHECK(has_bounds(e, 0, 0, 0, 0));
+	for (i = 0; i < COUNT(clips); i++) {
+		const int *c = clips[i];
+		osc508_set_bounds(e, c[0], c[1], c[2], c[3]);
+		osc508_clip_bounds(e, 10, 5, 20, 10);
+		CHECK(has_bounds(e, c[4], c[5], c[6], c[7]));
+		osc508_set_bounds(e, 10, 5, 20, 10);
+		osc508_clip_bounds(e, c[0], c[1], c[2], c[3]);
+		CHECK(has_bounds(e, c[4], c[5], c[6], c[7]));
+	}
+	for (i = 0; i < COUNT(unions); i++) {
+		const int *u = unions[i];
+		osc508_set_bounds(e, 2, 3, 6, 1);
+		osc508_union_bounds(e, u[0], u[1], u[2], u[3]);
+		CHECK(has_bounds(e, u[4], u[5], u[6], u[7]));
+		osc508_set_bounds(e, u[0], u[1], u[2], u[3]);
+		osc508_union_bounds(e, 2, 3, 6, 1);
+		CHECK(has_bounds(e, u[4], u[5], u[6], u[7]));
+	}
+	osc508_set_bounds(e, 0, 0, 1, 1);
+	osc508_clip_bounds(e, 5, 5, 1, 1);
+	osc508_union_bounds(e, 2, 3, 6, 1);
+	CHECK(has_bounds(e, 2, 3, 6, 1));
+	osc508_tree_free(tree);
+}
+
 int main(void)
 {
 	int output[2], input[2];
@@ -677,6 +740,7 @@ int main(void)
 	test_many();
 	test_random();
 	test_format();
+	test_bounds();
 	printf("tests: %d of %d checks passed\n", checks - failures, checks);
 	return failures > 0;
 }

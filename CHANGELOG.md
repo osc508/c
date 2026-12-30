@@ -4,6 +4,7 @@ The protocol is a draft, so expect breaking changes in 0.x releases.
 
 ## 0.4.1 - not released yet
 
+- `osc508_clip_bounds` cuts an element's bounds to the screen or a window, and takes them away if nothing of them is left. `osc508_union_bounds` makes them the smallest rectangle around them and another. Programs did this by hand before.
 - A status whose `value` is `""` now sends an empty value, as the other libraries do. One whose `value` is `NULL` still sends none. Tests that compare `osc508_format`'s output may need updating.
 
 ## [0.4.0](https://github.com/osc508/c/releases/tag/v0.4.0) - 2026-12-29

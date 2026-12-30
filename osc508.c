@@ -468,6 +468,49 @@ void osc508_set_bounds(struct osc508_element *e, int col, int row, int cols, int
 	e->priv.bounds[3] = rows;
 }
 
+/* Where a span of cells ends. */
+static long long span_end(int start, int length)
+{
+	return (long long)start + length;
+}
+
+void osc508_clip_bounds(struct osc508_element *e, int col, int row, int cols, int rows)
+{
+	const int *b = e->priv.bounds;
+	int left, top;
+	long long right, bottom;
+	if (!(e->priv.has & HAS_BOUNDS))
+		return;
+	left = b[0] > col ? b[0] : col;
+	top = b[1] > row ? b[1] : row;
+	right = span_end(b[0], b[2]) < span_end(col, cols) ? span_end(b[0], b[2]) : span_end(col, cols);
+	bottom = span_end(b[1], b[3]) < span_end(row, rows) ? span_end(b[1], b[3]) : span_end(row, rows);
+	if (right > left && bottom > top)
+		osc508_set_bounds(e, left, top, (int)(right - left), (int)(bottom - top));
+	else
+		e->priv.has &= ~(unsigned)HAS_BOUNDS;
+}
+
+void osc508_union_bounds(struct osc508_element *e, int col, int row, int cols, int rows)
+{
+	const int *b = e->priv.bounds;
+	int left, top;
+	long long right, bottom, width, height;
+	if (cols <= 0 || rows <= 0)
+		return;
+	if (!(e->priv.has & HAS_BOUNDS) || b[2] <= 0 || b[3] <= 0) {
+		osc508_set_bounds(e, col, row, cols, rows);
+		return;
+	}
+	left = b[0] < col ? b[0] : col;
+	top = b[1] < row ? b[1] : row;
+	right = span_end(b[0], b[2]) > span_end(col, cols) ? span_end(b[0], b[2]) : span_end(col, cols);
+	bottom = span_end(b[1], b[3]) > span_end(row, rows) ? span_end(b[1], b[3]) : span_end(row, rows);
+	width = right - left;
+	height = bottom - top;
+	osc508_set_bounds(e, left, top, width < INT_MAX ? (int)width : INT_MAX, height < INT_MAX ? (int)height : INT_MAX);
+}
+
 /* Whether the element's value can have more than one line. */
 static int has_lines(const struct osc508_element *e)
 {
