@@ -4,6 +4,7 @@ The protocol is a draft, so expect breaking changes in 0.x releases.
 
 ## 0.4.1 - not released yet
 
+- `hidden` on an element keeps it, and everything inside it, from screen readers. Leaving the element out does the same and sends less, so use it only where that's hard.
 - `osc508_clip_bounds` cuts an element's bounds to the screen or a window, and takes them away if nothing of them is left. `osc508_union_bounds` makes them the smallest rectangle around them and another. Programs did this by hand before.
 - A status whose `value` is `""` now sends an empty value, as the other libraries do. One whose `value` is `NULL` still sends none. Tests that compare `osc508_format`'s output may need updating.
 

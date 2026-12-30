@@ -146,6 +146,11 @@ struct osc508_element {
 	/* True or false. */
 	unsigned busy : 1;
 	unsigned disabled : 1;
+	/*
+	 * Not exposed to what reads the tree, and neither is anything inside it.
+	 * Leaving the element out does the same, and sends less.
+	 */
+	unsigned hidden : 1;
 	unsigned required : 1;
 	unsigned invalid : 1;
 	/* Holds a secret, such as a password. Its value is never sent. */

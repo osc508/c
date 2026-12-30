@@ -192,6 +192,7 @@ int main(void)
 		NUMBER_FIELD(cols);
 		FLAG(busy);
 		FLAG(disabled);
+		FLAG(hidden);
 		FLAG(required);
 		FLAG(invalid);
 		FLAG(multiline);

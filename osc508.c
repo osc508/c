@@ -1613,6 +1613,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	put_state(&b, "pressed", e->pressed);
 	put_flag(&b, "busy", e->busy);
 	put_flag(&b, "disabled", e->disabled);
+	put_flag(&b, "hidden", e->hidden);
 	put_flag(&b, "required", e->required);
 	put_flag(&b, "invalid", e->invalid);
 	put_flag(&b, "secret", e->secret);
@@ -2094,6 +2095,8 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 		put_word(b, "busy");
 	if (e->disabled)
 		put_word(b, "disabled");
+	if (e->hidden)
+		put_word(b, "hidden");
 	if (e->required)
 		put_word(b, "required");
 	if (e->invalid)
