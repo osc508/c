@@ -262,6 +262,23 @@ void osc508_set_region(struct osc508_tree *, int rows, int cursor);
 struct osc508_element *osc508_add(struct osc508_tree *, struct osc508_element *parent,
 				  enum osc508_role, const char *key);
 
+/*
+ * Connects a text field to the list that it filters (§7.10), and gives the key
+ * to use as the tree's focus. Call it after adding the list's items.
+ *
+ * The list is NULL while it isn't showing. current is the key of the item that
+ * Enter would choose, or NULL. at_item is whether the user went to that item,
+ * such as with the arrow keys. It has to be 0 again as soon as a key edits the
+ * text or moves the caret, because screen readers only echo typing while the
+ * field has the focus.
+ *
+ * This sets the field's controls and active_descendant, and expanded if it's a
+ * combobox. An item that isn't in the list doesn't count. The field and the list
+ * need keys. The key it gives lasts as long as the tree.
+ */
+const char *osc508_connect_list(struct osc508_element *field, const struct osc508_element *list,
+				const char *current, int at_item);
+
 /* Text that lasts as long as the tree, as printf makes it. Never NULL. */
 const char *osc508_text(struct osc508_tree *, const char *format, ...) OSC508_PRINTF(2, 3);
 

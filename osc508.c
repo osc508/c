@@ -412,6 +412,37 @@ struct osc508_element *osc508_add(struct osc508_tree *tree, struct osc508_elemen
 	return &added->element;
 }
 
+/* The tree's own copy of a key, if something inside has it and isn't hidden. */
+static const char *shown_key(const struct placed *in, const char *key)
+{
+	const struct placed *child;
+	if (in->element.hidden)
+		return NULL;
+	for (child = in->first; child; child = child->next) {
+		const char *found;
+		if (child->element.hidden)
+			continue;
+		found = child->key && strcmp(child->key, key) == 0 ? child->key : shown_key(child, key);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+const char *osc508_connect_list(struct osc508_element *field, const struct osc508_element *list,
+				const char *current, int at_item)
+{
+	const struct placed *in = (const struct placed *)list;
+	const char *item = in && current ? shown_key(in, current) : NULL;
+	if (field->role == OSC508_ROLE_COMBOBOX)
+		field->expanded = OSC508_BOOL(list);
+	memset(field->controls, 0, sizeof field->controls);
+	if (in)
+		field->controls[0] = in->key;
+	field->active_descendant = at_item ? NULL : item;
+	return at_item && item ? item : ((const struct placed *)field)->key;
+}
+
 const char *osc508_text(struct osc508_tree *tree, const char *format, ...)
 {
 	va_list args;

@@ -709,6 +709,52 @@ static void test_bounds(void)
 	osc508_tree_free(tree);
 }
 
+static int same(const char *a, const char *b)
+{
+	return a && b ? strcmp(a, b) == 0 : a == b;
+}
+
+static void test_connect_list(void)
+{
+	static const struct {
+		int shown;
+		const char *current;
+		int at_item;
+		const char *focus, *active;
+	} cases[] = {
+		{ 1, "a", 0, "field", "a" },
+		{ 1, "a", 1, "a", NULL },
+		{ 1, "b", 1, "b", NULL },
+		{ 1, "c", 1, "field", NULL },
+		{ 1, "gone", 1, "field", NULL },
+		{ 1, NULL, 1, "field", NULL },
+		{ 0, "a", 1, "field", NULL }
+	};
+	struct osc508_tree *tree = osc508_tree_new();
+	struct osc508_element *root = osc508_add(tree, NULL, OSC508_ROLE_GROUP, "root");
+	struct osc508_element *field = osc508_add(tree, root, OSC508_ROLE_COMBOBOX, "field");
+	struct osc508_element *list = osc508_add(tree, root, OSC508_ROLE_LISTBOX, "list");
+	struct osc508_element *group;
+	size_t i;
+
+	osc508_add(tree, list, OSC508_ROLE_OPTION, "a");
+	group = osc508_add(tree, list, OSC508_ROLE_GROUP, "more");
+	osc508_add(tree, group, OSC508_ROLE_OPTION, "b");
+	osc508_add(tree, list, OSC508_ROLE_OPTION, "c")->hidden = 1;
+	for (i = 0; i < COUNT(cases); i++) {
+		const char *focus = osc508_connect_list(field, cases[i].shown ? list : NULL,
+							cases[i].current, cases[i].at_item);
+		CHECK(same(focus, cases[i].focus));
+		CHECK(same(field->active_descendant, cases[i].active));
+		CHECK(same(field->controls[0], cases[i].shown ? "list" : NULL));
+		CHECK(field->expanded == OSC508_BOOL(cases[i].shown));
+	}
+	field = osc508_add(tree, root, OSC508_ROLE_TEXTBOX, "message");
+	CHECK(same(osc508_connect_list(field, list, "a", 0), "message"));
+	CHECK(field->expanded == 0);
+	osc508_tree_free(tree);
+}
+
 int main(void)
 {
 	int output[2], input[2];
@@ -741,6 +787,7 @@ int main(void)
 	test_random();
 	test_format();
 	test_bounds();
+	test_connect_list();
 	printf("tests: %d of %d checks passed\n", checks - failures, checks);
 	return failures > 0;
 }
