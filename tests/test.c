@@ -770,6 +770,90 @@ static void test_connect_list(void)
 	osc508_tree_free(tree);
 }
 
+static void repeat(char *to, const char *text, int count)
+{
+	to += strlen(to);
+	while (count-- > 0) {
+		strcpy(to, text);
+		to += strlen(text);
+	}
+}
+
+static void test_one_line(void)
+{
+	static const char *const cases[][2] = {
+		{"", ""},
+		{"  a \n\t b  ", "a b"},
+		{"\033[1;31mred\033[0m text", "red text"},
+		{"\033]8;;https://example.com\033\\link\033]8;;\a", "link"},
+		{"\033(Bx", "x"},
+		{"\033]never ends", "never ends"},
+		{"a\033", "a"},
+		{"│ a ──── b │", "a b"},
+		{"█████░░ 50%", "50%"},
+		{"⠋ Loading ⠙⠥ x", "Loading ⠙⠥ x"},
+		{"a\302\240\343\200\200b\ac", "a b c"},
+		{"● on ✓", "● on ✓"},
+	};
+	size_t i;
+	for (i = 0; i < COUNT(cases); i++) {
+		char text[100];
+		strcpy(text, cases[i][0]);
+		CHECK(same(osc508_one_line(text), cases[i][1]));
+	}
+}
+
+static void test_parts(void)
+{
+	/* Each text, and each of its parts, is up to three strings and how many of each. */
+	struct run {
+		const char *text;
+		int count;
+	};
+	static const struct {
+		struct run text[3], parts[2][3];
+	} cases[] = {
+		{{{"", 0}}, {{{"", 0}}, {{"", 0}}}},
+		{{{" kept  ", 1}}, {{{" kept  ", 1}}, {{"", 0}}}},
+		{{{"word ", 300}}, {{{"word ", 204}, {"word", 1}}, {{"word ", 95}}}},
+		{{{"a", 600}, {"\n", 1}, {"b b", 200}}, {{{"a", 600}}, {{"b b", 200}}}},
+		{{{"a\n", 1}, {"bb ", 400}}, {{{"a\n", 1}, {"bb ", 340}, {"bb", 1}}, {{"bb ", 59}}}},
+		{{{"a", 1}, {"\n", 2000}}, {{{"a", 1}}, {{"", 0}}}},
+		{{{"é", 1000}}, {{{"é", 512}}, {{"é", 488}}}},
+		{{{"x", 1}, {"é", 600}}, {{{"x", 1}, {"é", 511}}, {{"é", 89}}}},
+		{{{"😀", 300}}, {{{"😀", 256}}, {{"😀", 44}}}},
+	};
+	size_t i;
+	int j, k;
+	for (i = 0; i < COUNT(cases); i++) {
+		static char text[4096], want[4096];
+		char part[OSC508_PART_SIZE];
+		const char *rest = text;
+		text[0] = '\0';
+		for (k = 0; k < 3 && cases[i].text[k].text; k++)
+			repeat(text, cases[i].text[k].text, cases[i].text[k].count);
+		for (j = 0; j < 2; j++) {
+			want[0] = '\0';
+			for (k = 0; k < 3 && cases[i].parts[j][k].text; k++)
+				repeat(want, cases[i].parts[j][k].text, cases[i].parts[j][k].count);
+			if (*want)
+				CHECK(osc508_next_part(&rest, part) && same(part, want));
+		}
+		CHECK(!osc508_next_part(&rest, part));
+	}
+}
+
+static void test_code_points(void)
+{
+	const char *text = "a😀b";
+	CHECK(osc508_code_points(text, 0) == 0);
+	CHECK(osc508_code_points(text, 5) == 2);
+	CHECK(osc508_code_points(text, 99) == 3);
+	CHECK(osc508_byte_index(text, -1) == 0);
+	CHECK(osc508_byte_index(text, 2) == 5);
+	CHECK(osc508_byte_index(text, 99) == 6);
+}
+
 int main(void)
 {
 	int output[2], input[2];
@@ -804,6 +888,9 @@ int main(void)
 	test_popups();
 	test_bounds();
 	test_connect_list();
+	test_one_line();
+	test_parts();
+	test_code_points();
 	printf("tests: %d of %d checks passed\n", checks - failures, checks);
 	return failures > 0;
 }

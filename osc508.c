@@ -465,6 +465,146 @@ const char *osc508_text(struct osc508_tree *tree, const char *format, ...)
 	return text;
 }
 
+static const char *skip_range(const char *s, char from, char to)
+{
+	while (*s >= from && *s <= to)
+		s++;
+	return s;
+}
+
+/*
+ * Where an escape sequence ends, from after its escape character. One that never
+ * ends loses only its first character.
+ */
+static const char *after_escape(const char *start)
+{
+	const char *s;
+	if (*start == '[') {
+		s = skip_range(skip_range(start + 1, '0', '?'), ' ', '/');
+		if (*s >= '@' && *s <= '~')
+			return s + 1;
+	} else if (*start && strchr("]PX^_", *start)) {
+		s = start + strcspn(start, "\a\033");
+		if (*s == '\a')
+			return s + 1;
+		if (*s && s[1] == '\\')
+			return s + 2;
+	}
+	s = skip_range(start, ' ', '/');
+	return *s >= '0' && *s <= '~' ? s + 1 : start;
+}
+
+/* Whether a character is a space, or stands for one in a label. */
+static int is_gap(uint32_t c)
+{
+	return is_control(c, 0) || c == ' ' || c == 0xa0 || c == 0x1680 ||
+	       (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f ||
+	       c == 0x205f || c == 0x3000 || (c >= 0x2500 && c <= 0x259f);
+}
+
+char *osc508_one_line(char *text)
+{
+	const unsigned char *s;
+	const char *from = text;
+	char *to = text;
+
+	while (*from) {
+		if (*from == '\033' && after_escape(from + 1) > from + 1)
+			from = after_escape(from + 1);
+		else
+			*to++ = *from++;
+	}
+	*to = '\0';
+
+	to = text;
+	for (s = (const unsigned char *)text; *s;) {
+		const unsigned char *word = s, *end = s;
+		uint32_t first = 0;
+		int length = 0;
+		while (*s) {
+			uint32_t c = next_character(&s);
+			if (is_gap(c))
+				break;
+			if (!length++)
+				first = c;
+			end = s;
+		}
+		if (!length || (length == 1 && first >= 0x2800 && first <= 0x28ff))
+			continue;
+		if (to > text)
+			*to++ = ' ';
+		memmove(to, word, (size_t)(end - word));
+		to += end - word;
+	}
+	*to = '\0';
+	return text;
+}
+
+int osc508_next_part(const char **text, char part[OSC508_PART_SIZE])
+{
+	static const char spaces[] = "\t\n\v\f\r ";
+	const char *start = *text;
+	size_t length, end, cut;
+
+	for (;;) {
+		length = strlen(start);
+		if (!length) {
+			*text = start;
+			return 0;
+		}
+		if (length < OSC508_PART_SIZE) {
+			memcpy(part, start, length + 1);
+			*text = start + length;
+			return 1;
+		}
+		end = MAX_TEXT;
+		while (end > MAX_TEXT - 4 && ((unsigned char)start[end] & 0xc0) == 0x80)
+			end--;
+		cut = end;
+		if (!strchr(spaces, start[end])) {
+			size_t line = end, space = end;
+			while (line > 0 && start[line - 1] != '\n')
+				line--;
+			while (space > 0 && !strchr(spaces, start[space - 1]))
+				space--;
+			if (line > MAX_TEXT / 2)
+				cut = line - 1;
+			else if (space > 0)
+				cut = space - 1;
+		}
+		length = cut;
+		while (length > 0 && strchr(spaces, start[length - 1]))
+			length--;
+		memcpy(part, start, length);
+		part[length] = '\0';
+		start += cut;
+		start += strspn(start, spaces);
+		if (length) {
+			*text = start;
+			return 1;
+		}
+	}
+}
+
+long osc508_code_points(const char *text, size_t bytes)
+{
+	const unsigned char *s = (const unsigned char *)text;
+	long count = 0;
+	while (*s && (size_t)(s - (const unsigned char *)text) < bytes) {
+		next_character(&s);
+		count++;
+	}
+	return count;
+}
+
+size_t osc508_byte_index(const char *text, long code_points)
+{
+	const unsigned char *s = (const unsigned char *)text;
+	while (*s && code_points-- > 0)
+		next_character(&s);
+	return (size_t)(s - (const unsigned char *)text);
+}
+
 void osc508_set_number(struct osc508_element *e, double num, double min, double max)
 {
 	e->priv.has |= HAS_NUMBER;

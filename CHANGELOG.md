@@ -7,6 +7,8 @@ The protocol is a draft, so expect breaking changes in 0.x releases.
 - **Breaking:** `hidden` on an element is gone, and the spec no longer has it. Leave the element out of the tree instead, which does the same and sends less.
 - `osc508_connect_list` connects a text field to the list that it filters, and says where the focus belongs: on the field while the user types, and on an item once they've gone to it. Programs did this by hand before, and it's easy to get wrong.
 - `has_popup` on an element says that it opens a menu, listbox, tree, grid or dialog, such as `OSC508_POPUP_MENU` on a button that opens a menu. Without it, screen readers don't say that there's a menu. `osc508_format` writes it as `has_popup=menu`. It needs a terminal that follows the next draft of the spec, and others ignore it.
+- `osc508_one_line` makes text one line for a label: it takes out colors and other escape sequences, box drawing, spinners and the spaces that line things up. `osc508_next_part` splits text that's too long for one label or announcement, at line ends or spaces, where it would be cut off otherwise. Neither happens by itself, because indentation means something in code.
+- `osc508_code_points` and `osc508_byte_index` convert between code points, which the protocol counts carets and selections in, and bytes.
 - The documentation says which roles can be required and disabled, and that "mixed" is only for check boxes and menu items that work like them.
 
 ## [0.4.1](https://github.com/osc508/c/releases/tag/v0.4.1) - 2026-12-31

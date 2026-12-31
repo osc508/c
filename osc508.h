@@ -224,7 +224,10 @@ struct osc508_element {
 void osc508_set_number(struct osc508_element *, double num, double min, double max);
 /* How much the number changes at a time. */
 void osc508_set_step(struct osc508_element *, double step);
-/* A caret, or a selection from anchor to caret, in code points into value. */
+/*
+ * A caret, or a selection from anchor to caret, in code points into value.
+ * osc508_code_points counts them.
+ */
 void osc508_set_selection(struct osc508_element *, long anchor, long caret);
 /* A place in a table or grid, counted from 0. -1 leaves either out. */
 void osc508_set_cell(struct osc508_element *, long row, long col);
@@ -310,6 +313,34 @@ const char *osc508_connect_list(struct osc508_element *field, const struct osc50
 
 /* Text that lasts as long as the tree, as printf makes it. Never NULL. */
 const char *osc508_text(struct osc508_tree *, const char *format, ...) OSC508_PRINTF(2, 3);
+
+/*
+ * Makes UTF-8 text one line in place, for a label, and returns it. It takes out
+ * what only means something to the eye: colors and other escape sequences, box
+ * drawing and blocks, a braille pattern on its own, which is a frame of a
+ * spinner, and the spaces and line breaks that line things up.
+ */
+char *osc508_one_line(char *text);
+
+/* The size of a buffer for any part that osc508_next_part gives. */
+#define OSC508_PART_SIZE 1025
+
+/*
+ * Splits text into parts that each fit into one label or one announcement, which
+ * are cut off otherwise. It splits at line ends or spaces if it can, and drops
+ * the spaces there. Each call writes one part and moves *text past it. It
+ * returns 0 if there are none left.
+ *
+ *	char part[OSC508_PART_SIZE];
+ *	while (osc508_next_part(&text, part))
+ *		osc508_announce(client, part, OSC508_PRIORITY_POLITE);
+ */
+int osc508_next_part(const char **text, char part[OSC508_PART_SIZE]);
+
+/* How many code points are in the first bytes of UTF-8 text. */
+long osc508_code_points(const char *text, size_t bytes);
+/* How many bytes the first code points of UTF-8 text take. */
+size_t osc508_byte_index(const char *text, long code_points);
 
 /* Something a screen reader or another consumer asked the program to do. */
 struct osc508_action {
