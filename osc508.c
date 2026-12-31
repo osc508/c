@@ -83,6 +83,8 @@ static const char *const action_names[] = {
 };
 #define NUMERIC_ACTIONS 12
 
+static const char *const popup_names[] = { NULL, "menu", "listbox", "tree", "grid", "dialog" };
+
 static const char *const live_names[] = { NULL, "off", "polite", "assertive" };
 
 /* What is set in an element's has. */
@@ -93,6 +95,12 @@ enum {
 	HAS_CELL = 1 << 3,
 	HAS_BOUNDS = 1 << 4
 };
+
+/* NULL for one that's left out, or that isn't one. */
+static const char *popup_name(enum osc508_popup popup)
+{
+	return (size_t)popup < COUNT(popup_names) ? popup_names[popup] : NULL;
+}
 
 static const char *role_name(enum osc508_role role)
 {
@@ -1642,6 +1650,7 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	put_state(&b, "checked", e->checked);
 	put_state(&b, "expanded", e->expanded);
 	put_state(&b, "pressed", e->pressed);
+	put_text_field(&b, "has_popup", popup_name(e->has_popup));
 	put_flag(&b, "busy", e->busy);
 	put_flag(&b, "disabled", e->disabled);
 	put_flag(&b, "hidden", e->hidden);
@@ -2122,6 +2131,10 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 	put_checked(b, "pressed=", e->pressed);
 	if (e->expanded != OSC508_UNSET)
 		put_word(b, e->expanded == OSC508_TRUE ? "expanded" : "collapsed");
+	if (popup_name(e->has_popup)) {
+		put_word(b, "has_popup=");
+		puts_to(b, popup_name(e->has_popup));
+	}
 	if (e->busy)
 		put_word(b, "busy");
 	if (e->disabled)

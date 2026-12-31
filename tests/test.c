@@ -646,6 +646,23 @@ static void test_format(void)
 	osc508_tree_free(NULL);
 }
 
+static void test_popups(void)
+{
+	static const char *const names[] = { "menu", "listbox", "tree", "grid", "dialog", NULL };
+	int popup;
+	for (popup = OSC508_POPUP_UNSET; popup <= OSC508_POPUP_DIALOG + 1; popup++) {
+		struct osc508_tree *tree = osc508_tree_new();
+		const char *name = popup == OSC508_POPUP_UNSET ? NULL : names[popup - 1];
+		char *text, want[64];
+		osc508_add(tree, NULL, OSC508_ROLE_BUTTON, "e")->has_popup = (enum osc508_popup)popup;
+		text = osc508_format(tree);
+		snprintf(want, sizeof want, name ? "button has_popup=%s" : "button", name);
+		CHECK(strcmp(text, want) == 0);
+		free(text);
+		osc508_tree_free(tree);
+	}
+}
+
 /* Whether the element has these bounds. Without cells, it means none at all. */
 static int has_bounds(const struct osc508_element *e, int col, int row, int cols, int rows)
 {
@@ -786,6 +803,7 @@ int main(void)
 	test_many();
 	test_random();
 	test_format();
+	test_popups();
 	test_bounds();
 	test_connect_list();
 	printf("tests: %d of %d checks passed\n", checks - failures, checks);

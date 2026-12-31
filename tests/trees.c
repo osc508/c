@@ -167,6 +167,12 @@ int main(void)
 		} else if (IS("bounds")) {
 			int col = (int)integer(), row = (int)integer(), cols = (int)integer(), rows = (int)integer();
 			osc508_set_bounds(e, col, row, cols, rows);
+		} else if (IS("has_popup")) {
+			const char *name = word();
+			size_t i = 1;
+			while (i < COUNT(popup_names) && strcmp(popup_names[i], name) != 0)
+				i++;
+			e->has_popup = (enum osc508_popup)i;
 		} else if (IS("live")) {
 			const char *name = word();
 			size_t i = 1;

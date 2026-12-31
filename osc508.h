@@ -80,7 +80,12 @@ enum osc508_state {
 	OSC508_UNSET,
 	OSC508_TRUE, /* 1, so that a comparison that is true says so */
 	OSC508_FALSE,
-	OSC508_MIXED /* for checked only */
+	/*
+	 * For checked only. It is only for a checkbox or menuitemcheckbox that
+	 * stands for several others, when only some of them are checked (§7.3).
+	 * Terminals take it for false on a radio, menuitemradio or switch.
+	 */
+	OSC508_MIXED
 };
 
 /*
@@ -99,6 +104,16 @@ enum osc508_presentation {
 enum osc508_priority {
 	OSC508_PRIORITY_POLITE,   /* once the screen reader has finished speaking */
 	OSC508_PRIORITY_ASSERTIVE /* right away */
+};
+
+/* What an element opens (§7.3). */
+enum osc508_popup {
+	OSC508_POPUP_UNSET,
+	OSC508_POPUP_MENU,
+	OSC508_POPUP_LISTBOX,
+	OSC508_POPUP_TREE,
+	OSC508_POPUP_GRID,
+	OSC508_POPUP_DIALOG
 };
 
 /* How changes to an element are announced (§7.4). */
@@ -142,15 +157,34 @@ struct osc508_element {
 	size_t custom_action_count;
 
 	enum osc508_state selected, checked, expanded, pressed;
+	/*
+	 * What it opens, such as a menu for a button that opens one. expanded says
+	 * whether that's open now.
+	 */
+	enum osc508_popup has_popup;
 
 	/* True or false. */
 	unsigned busy : 1;
+	/*
+	 * Can't be used now. Only for a button, link, checkbox, switch, radio,
+	 * radiogroup, textbox, searchbox, combobox, listbox, option, slider,
+	 * spinbutton, scrollbar, menu, menubar, menuitem, menuitemcheckbox,
+	 * menuitemradio, tablist, tab, tree, treeitem, grid, row, gridcell,
+	 * columnheader, rowheader, group, toolbar, or a separator that can have
+	 * the focus (§7.3).
+	 */
 	unsigned disabled : 1;
 	/*
 	 * Not exposed to what reads the tree, and neither is anything inside it.
 	 * Leaving the element out does the same, and sends less.
 	 */
 	unsigned hidden : 1;
+	/*
+	 * Has to be filled in. Only for a checkbox, switch, radiogroup, textbox,
+	 * searchbox, combobox, listbox, tree, spinbutton, gridcell, columnheader
+	 * or rowheader (§7.3). A choice between radio buttons is required as a
+	 * whole, so set it on the radiogroup and not on each radio.
+	 */
 	unsigned required : 1;
 	unsigned invalid : 1;
 	/* Holds a secret, such as a password. Its value is never sent. */
