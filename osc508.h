@@ -175,11 +175,6 @@ struct osc508_element {
 	 */
 	unsigned disabled : 1;
 	/*
-	 * Not exposed to what reads the tree, and neither is anything inside it.
-	 * Leaving the element out does the same, and sends less.
-	 */
-	unsigned hidden : 1;
-	/*
 	 * Has to be filled in. Only for a checkbox, switch, radiogroup, textbox,
 	 * searchbox, combobox, listbox, tree, spinbutton, gridcell, columnheader
 	 * or rowheader (§7.3). A choice between radio buttons is required as a

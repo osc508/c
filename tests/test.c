@@ -742,7 +742,6 @@ static void test_connect_list(void)
 		{ 1, "a", 0, "field", "a" },
 		{ 1, "a", 1, "a", NULL },
 		{ 1, "b", 1, "b", NULL },
-		{ 1, "c", 1, "field", NULL },
 		{ 1, "gone", 1, "field", NULL },
 		{ 1, NULL, 1, "field", NULL },
 		{ 0, "a", 1, "field", NULL }
@@ -757,7 +756,6 @@ static void test_connect_list(void)
 	osc508_add(tree, list, OSC508_ROLE_OPTION, "a");
 	group = osc508_add(tree, list, OSC508_ROLE_GROUP, "more");
 	osc508_add(tree, group, OSC508_ROLE_OPTION, "b");
-	osc508_add(tree, list, OSC508_ROLE_OPTION, "c")->hidden = 1;
 	for (i = 0; i < COUNT(cases); i++) {
 		const char *focus = osc508_connect_list(field, cases[i].shown ? list : NULL,
 							cases[i].current, cases[i].at_item);

@@ -420,17 +420,12 @@ struct osc508_element *osc508_add(struct osc508_tree *tree, struct osc508_elemen
 	return &added->element;
 }
 
-/* The tree's own copy of a key, if something inside has it and isn't hidden. */
+/* The tree's own copy of a key, if something inside has it. */
 static const char *shown_key(const struct placed *in, const char *key)
 {
 	const struct placed *child;
-	if (in->element.hidden)
-		return NULL;
 	for (child = in->first; child; child = child->next) {
-		const char *found;
-		if (child->element.hidden)
-			continue;
-		found = child->key && strcmp(child->key, key) == 0 ? child->key : shown_key(child, key);
+		const char *found = child->key && strcmp(child->key, key) == 0 ? child->key : shown_key(child, key);
 		if (found)
 			return found;
 	}
@@ -1653,7 +1648,6 @@ static enum osc508_error make_form(const struct osc508_client *s, struct name *n
 	put_text_field(&b, "has_popup", popup_name(e->has_popup));
 	put_flag(&b, "busy", e->busy);
 	put_flag(&b, "disabled", e->disabled);
-	put_flag(&b, "hidden", e->hidden);
 	put_flag(&b, "required", e->required);
 	put_flag(&b, "invalid", e->invalid);
 	put_flag(&b, "secret", e->secret);
@@ -2139,8 +2133,6 @@ static void put_format(struct buffer *b, const struct osc508_tree *tree, const s
 		put_word(b, "busy");
 	if (e->disabled)
 		put_word(b, "disabled");
-	if (e->hidden)
-		put_word(b, "hidden");
 	if (e->required)
 		put_word(b, "required");
 	if (e->invalid)
