@@ -20,6 +20,7 @@
 #include <sys/select.h>
 #include <sys/time.h>
 #include <unistd.h>
+#include <wchar.h>
 
 /* Limits that hold whatever the terminal advertises (§13). */
 #define MAX_DEPTH 64
@@ -463,6 +464,35 @@ const char *osc508_text(struct osc508_tree *tree, const char *format, ...)
 	vsnprintf(text, (size_t)length + 1, format, args);
 	va_end(args);
 	return text;
+}
+
+char *osc508_utf8(const char *text)
+{
+	size_t left = strlen(text);
+	char *copy = left < SIZE_MAX / 4 ? malloc(4 * left + 1) : NULL;
+	char *to = copy;
+	mbstate_t state;
+
+	if (!copy)
+		return NULL;
+	memset(&state, 0, sizeof state);
+	while (left > 0) {
+		wchar_t wide = 0;
+		size_t length = mbrtowc(&wide, text, left, &state);
+		uint32_t c = (uint32_t)wide;
+		if (length == 0 || length > left) {
+			memset(&state, 0, sizeof state);
+			length = 1;
+			c = 0xfffd;
+		}
+		if (c > 0x10ffff || (c >= 0xd800 && c < 0xe000))
+			c = 0xfffd;
+		to += encode_character(c, to);
+		text += length;
+		left -= length;
+	}
+	*to = '\0';
+	return copy;
 }
 
 static const char *skip_range(const char *s, char from, char to)

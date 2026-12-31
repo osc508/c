@@ -315,6 +315,14 @@ const char *osc508_connect_list(struct osc508_element *field, const struct osc50
 const char *osc508_text(struct osc508_tree *, const char *format, ...) OSC508_PRINTF(2, 3);
 
 /*
+ * A copy of text in UTF-8, from the encoding of the user's locale. Every string
+ * that this library takes has to be UTF-8, and the text that a curses program
+ * draws may not be. What isn't text becomes U+FFFD. The caller frees it. Returns
+ * NULL without memory for it. The program has to have called setlocale.
+ */
+char *osc508_utf8(const char *text);
+
+/*
  * Makes UTF-8 text one line in place, for a label, and returns it. It takes out
  * what only means something to the eye: colors and other escape sequences, box
  * drawing and blocks, a braille pattern on its own, which is a frame of a

@@ -779,6 +779,29 @@ static void repeat(char *to, const char *text, int count)
 	}
 }
 
+static void test_utf8(void)
+{
+	static const struct {
+		const char *locale, *text, *utf8;
+	} cases[] = {
+		{"C", "plain", "plain"},
+		{"C.UTF-8", "caf\303\251 \360\237\230\200", "caf\303\251 \360\237\230\200"},
+		{"C.UTF-8", "a\351b\303", "a\357\277\275b\357\277\275"},
+		{"de_DE.ISO-8859-1", "caf\351", "caf\303\251"},
+	};
+	size_t i;
+	for (i = 0; i < COUNT(cases); i++) {
+		if (setlocale(LC_ALL, cases[i].locale)) {
+			char *copy = osc508_utf8(cases[i].text);
+			CHECK(same(copy, cases[i].utf8));
+			free(copy);
+		} else {
+			printf("no locale %s, so that wasn't tested\n", cases[i].locale);
+		}
+	}
+	setlocale(LC_ALL, "C");
+}
+
 static void test_one_line(void)
 {
 	static const char *const cases[][2] = {
@@ -888,6 +911,7 @@ int main(void)
 	test_popups();
 	test_bounds();
 	test_connect_list();
+	test_utf8();
 	test_one_line();
 	test_parts();
 	test_code_points();

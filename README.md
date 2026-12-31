@@ -81,21 +81,26 @@ if (osc508_feed(client, input, length) != OSC508_INPUT_MESSAGE) {
 
 ### With ncurses
 
-ncurses reads the keyboard for you, so tell it what the terminal's messages
-start with. It then returns those as keys of their own:
+ncurses reads the keyboard for you, so your program never sees the terminal's
+messages as they arrive. Copy `osc508_curses.h` into your program too. It has
+ncurses return each message as a key of its own, and reads the rest of the
+message when that key comes:
 
 ```c
-/* Far from the codes that ncurses gives to keys like Alt+Delete. */
-enum { KEY_CSI_MESSAGE = KEY_MAX + 0x1000, KEY_OSC_MESSAGE };
+#include "osc508_curses.h"
 
 keypad(stdscr, TRUE);
-define_key("\033[?", KEY_CSI_MESSAGE);
-define_key("\033]508;", KEY_OSC_MESSAGE);
+osc508_curses_start(); /* before osc508_start */
+
+int key = getch();
+if (osc508_curses_key(client, stdscr, key))
+	key = ERR; /* it was a message, so there's no key to handle */
 ```
 
-When you get one, pass its characters to `osc508_feed`, and then the characters
-that follow, for as long as it returns `OSC508_INPUT_PARTIAL`.
 [`examples/menu.c`](examples/menu.c) is a whole program that does this.
+
+Labels and other text have to be UTF-8. If the text you draw is in the encoding
+of the user's locale, `osc508_utf8` makes a copy in UTF-8.
 
 Publish after `refresh`, so that the frame reaches the terminal before the tree
 that describes it.
