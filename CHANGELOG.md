@@ -2,7 +2,7 @@
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 
-## 0.4.1 - not released yet
+## [0.4.1](https://github.com/osc508/c/releases/tag/v0.4.1) - 2026-12-31
 
 - `hidden` on an element keeps it, and everything inside it, from screen readers. Leaving the element out does the same and sends less, so use it only where that's hard.
 - `osc508_clip_bounds` cuts an element's bounds to the screen or a window, and takes them away if nothing of them is left. `osc508_union_bounds` makes them the smallest rectangle around them and another. Programs did this by hand before.
