@@ -10,7 +10,7 @@ This library adds OSC 508 support to terminal programs written in C. After each
 frame, give it an accessibility tree that describes what's on screen. It sends
 the terminal only what changed, sends the whole tree again when the terminal
 asks, and passes user actions, such as clicks, back to the program. It follows
-[draft 0.3.26 of the spec](https://osc508.github.io/specification/0.3.26/).
+[draft 0.3.28 of the spec](https://osc508.github.io/specification/0.3.28/).
 
 There's nothing to install. Copy `osc508.h` and `osc508.c` into your program and
 compile them with it. They need C99 and POSIX, and work with ncurses or without
