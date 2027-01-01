@@ -663,6 +663,23 @@ static void test_popups(void)
 	}
 }
 
+static void test_orientations(void)
+{
+	static const char *const want[] = {
+		"radiogroup", "radiogroup orientation=horizontal", "radiogroup orientation=vertical", "radiogroup"
+	};
+	int i;
+	for (i = OSC508_ORIENTATION_UNSET; i <= OSC508_ORIENTATION_VERTICAL + 1; i++) {
+		struct osc508_tree *tree = osc508_tree_new();
+		char *text;
+		osc508_add(tree, NULL, OSC508_ROLE_RADIOGROUP, "e")->orientation = (enum osc508_orientation)i;
+		text = osc508_format(tree);
+		CHECK(strcmp(text, want[i]) == 0);
+		free(text);
+		osc508_tree_free(tree);
+	}
+}
+
 /* Whether the element has these bounds. Without cells, it means none at all. */
 static int has_bounds(const struct osc508_element *e, int col, int row, int cols, int rows)
 {
@@ -909,6 +926,7 @@ int main(void)
 	test_random();
 	test_format();
 	test_popups();
+	test_orientations();
 	test_bounds();
 	test_connect_list();
 	test_utf8();

@@ -173,6 +173,12 @@ int main(void)
 			while (i < COUNT(popup_names) && strcmp(popup_names[i], name) != 0)
 				i++;
 			e->has_popup = (enum osc508_popup)i;
+		} else if (IS("orientation")) {
+			const char *name = word();
+			size_t i = 1;
+			while (i < COUNT(orientation_names) && strcmp(orientation_names[i], name) != 0)
+				i++;
+			e->orientation = (enum osc508_orientation)i;
 		} else if (IS("live")) {
 			const char *name = word();
 			size_t i = 1;

@@ -39,7 +39,7 @@ def add(element, depth):
             yield f"selection {value['anchor']} {value['focus']}"
         elif name == "bounds":
             yield "bounds " + " ".join(map(str, value))
-        elif name in ("has_popup", "live"):
+        elif name in ("has_popup", "orientation", "live"):
             yield f"{name} {value}"
         elif isinstance(value, bool):
             if value:
