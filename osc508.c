@@ -171,7 +171,7 @@ static void put_number(struct buffer *b, double number)
 	int length = snprintf(text, sizeof text, "%.17g", number);
 	/* The shortest of these that means the same number. */
 	int digits;
-	int whole = fabs(number) < 1e15 && number == floor(number);
+	int whole = fabs(number) < 1e15 && number == (double)(long long)number;
 	if (whole)
 		length = snprintf(text, sizeof text, "%.0f", number); /* 10, not 1e+01 */
 	for (digits = 1; digits < 17 && !whole; digits++) {
@@ -1141,7 +1141,8 @@ static int skip_value(struct json *j, int depth)
 static int read_offset(struct json *j, long *offset)
 {
 	double number;
-	if (!read_number(j, &number) || number != floor(number) || number < 0 || number > INT_MAX)
+	if (!read_number(j, &number) || !(number >= 0 && number <= INT_MAX) ||
+	    number != (int)number)
 		return 0;
 	*offset = (long)number;
 	return 1;

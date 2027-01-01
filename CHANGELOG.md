@@ -5,6 +5,7 @@ The protocol is a draft, so expect breaking changes in 0.x releases.
 ## 0.5.1 - not released yet
 
 - `orientation` on an element says that it runs another way than is usual for its role, such as `OSC508_ORIENTATION_VERTICAL` on a slider that goes up and down. It tells people which arrow keys to press. `osc508_format` writes it as `orientation=vertical`. It needs a terminal that follows draft 0.3.28, and others ignore it.
+- Programs on Linux don't need `-lm` any more. Without it, linking could fail with "undefined reference to `floor`".
 
 ## [0.5.0](https://github.com/osc508/c/releases/tag/v0.5.0) - 2026-12-31
 

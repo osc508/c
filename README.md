@@ -13,8 +13,8 @@ asks, and passes user actions, such as clicks, back to the program. It follows
 [draft 0.3.26 of the spec](https://osc508.github.io/specification/0.3.26/).
 
 There's nothing to install. Copy `osc508.h` and `osc508.c` into your program and
-compile them with it. They need C99, POSIX and the maths library (`-lm`), and
-work with ncurses or without it. `osc508.h` explains every type and function.
+compile them with it. They need C99 and POSIX, and work with ncurses or without
+it. `osc508.h` explains every type and function.
 
 The protocol is a draft, so expect breaking changes in 0.x releases.
 

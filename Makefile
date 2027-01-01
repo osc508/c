@@ -11,19 +11,19 @@ build/osc508.o: osc508.c osc508.h
 	$(CC) $(CFLAGS) $(WARNINGS) -c osc508.c -o $@
 
 build/menu: examples/menu.c osc508_curses.h build/osc508.o
-	$(CC) $(CFLAGS) $(WARNINGS) -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -I. examples/menu.c build/osc508.o -o $@ $(CURSES) -lm
+	$(CC) $(CFLAGS) $(WARNINGS) -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -I. examples/menu.c build/osc508.o -o $@ $(CURSES)
 
 build/test: tests/test.c osc508.c osc508.h
 	@mkdir -p build
-	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/test.c -o $@ -lm
+	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/test.c -o $@
 
 build/replies: tests/replies.c osc508.c osc508.h
 	@mkdir -p build
-	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/replies.c -o $@ -lm
+	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/replies.c -o $@
 
 build/trees: tests/trees.c osc508.c osc508.h
 	@mkdir -p build
-	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/trees.c -o $@ -lm
+	$(CC) -g -std=c99 -Wall -Wextra $(SANITIZE) tests/trees.c -o $@
 
 test: build/osc508.o build/menu build/test build/replies build/trees
 	build/test
